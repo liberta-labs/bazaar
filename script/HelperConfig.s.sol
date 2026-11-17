@@ -8,6 +8,7 @@ import {MockPythLazer} from "../test/mocks/MockPythLazer.sol";
 import {LazerUpdate} from "../test/LazerUpdate.sol";
 import {MockOptimisticOracleV3} from "../test/mocks/MockOptimisticOracleV3.sol";
 import {OwnedMockOptimisticOracleV3} from "../test/mocks/OwnedMockOptimisticOracleV3.sol";
+import {OwnedMockPythLazer} from "../test/mocks/OwnedMockPythLazer.sol";
 import {TestnetUSDC} from "../test/mocks/TestnetUSDC.sol";
 
 contract HelperConfig is Script {
@@ -15,6 +16,11 @@ contract HelperConfig is Script {
     // Otherwise, grab the existing address from the live network
 
     NetworkConfig public activeNetworkConfig;
+
+    /// @notice The signer the deployed verifier trusts in place of Pyth's, or zero when the config
+    ///         uses Pyth Pro's own verifier. Only the Arbitrum Sepolia config sets it, from
+    ///         SEPOLIA_PRICE_SIGNER; DeployBazaar probes the verifier differently when it is set.
+    address public testnetPriceSigner;
 
     struct NetworkConfig {
         address pythLazer;
@@ -69,11 +75,15 @@ contract HelperConfig is Script {
     }
 
     // -------------------- Arbitrum Sepolia --------------------
-    // Uses Pyth Pro's verifier on Arbitrum Sepolia, but deploys its own mock OOv3, since UMA does
-    // not support an OptimisticOracleV3 on that chain.
+    // Uses Pyth Pro's verifier on Arbitrum Sepolia unless SEPOLIA_PRICE_SIGNER names a signer of its
+    // own, and deploys its own mock OOv3, since UMA does not support an OptimisticOracleV3 on that
+    // chain.
 
     /// @dev Circle's test USDC on Arbitrum Sepolia, read from Circle's published list.
     address internal constant ARBITRUM_SEPOLIA_CIRCLE_USDC = 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d;
+
+    /// @dev Pyth Pro's verifier on Arbitrum Sepolia, from Pyth's published list.
+    address internal constant ARBITRUM_SEPOLIA_PYTH_PRO = 0xACeA761c27A909d4D3895128EBe6370FDE2dF481;
 
     /// @dev The USDC follows the SEPOLIA_OFFICIAL_USDC environment variable.
     ///
@@ -86,22 +96,37 @@ contract HelperConfig is Script {
     ///        transfer costs, at an address the script did not create. A wrong address then surfaces
     ///        as a broken listing flow on the rehearsal rather than on mainnet.
     ///
-    ///      `pythLazer` is the Pyth Pro contract for the chain, from Pyth's published list. The mock
-    ///      OOv3 prices its bonds in the same USDC the deployment uses. It is the owner-gated
-    ///      variant, owned by the broadcaster: the chain is public, and the base mock's helpers would
-    ///      let anyone settle any assertion with any result, where here only the owner can
-    ///      force-settle, resolve disputes, or set the identifier whitelist and the minimum bond.
+    ///      The verifier follows the SEPOLIA_PRICE_SIGNER environment variable.
+    ///
+    ///      - Unset or zero: `pythLazer` is the Pyth Pro contract for the chain, from Pyth's published
+    ///        list, and every price comes from Pyth Pro.
+    ///      - An address: the script deploys an OwnedMockPythLazer owned by the broadcaster that
+    ///        trusts that signer alone, with no fee. It verifies updates exactly as Pyth's verifier
+    ///        does, so prices signed by the deployment's own price service (the keeper package's
+    ///        `bazaar price-signer`) work everywhere Pyth's would, and no Pyth Pro plan is needed.
+    ///        BazaarOracle holds the verifier as an immutable, so moving between the two means a
+    ///        new deployment; within one, the owner can rotate the signer.
+    ///
+    ///      The mock OOv3 prices its bonds in the same USDC the deployment uses. It is the
+    ///      owner-gated variant, owned by the broadcaster: the chain is public, and the base mock's
+    ///      helpers would let anyone settle any assertion with any result, where here only the owner
+    ///      can force-settle, resolve disputes, or set the identifier whitelist and the minimum bond.
     function getOrCreateArbitrumSepoliaConfig() public returns (NetworkConfig memory) {
         if (activeNetworkConfig.optimisticOracleV3 == address(0)) {
             bool officialUsdc = vm.envOr("SEPOLIA_OFFICIAL_USDC", false);
+            address priceSigner = vm.envOr("SEPOLIA_PRICE_SIGNER", address(0));
             vm.startBroadcast();
             (, address broadcaster,) = vm.readCallers();
             address usdc = officialUsdc ? ARBITRUM_SEPOLIA_CIRCLE_USDC : address(new TestnetUSDC(broadcaster));
             OwnedMockOptimisticOracleV3 mockOO = new OwnedMockOptimisticOracleV3(usdc, 7200, broadcaster);
+            address pythLazer = priceSigner == address(0)
+                ? ARBITRUM_SEPOLIA_PYTH_PRO
+                : address(new OwnedMockPythLazer(0, broadcaster, priceSigner));
             vm.stopBroadcast();
+            testnetPriceSigner = priceSigner;
 
             return NetworkConfig({
-                pythLazer: 0xACeA761c27A909d4D3895128EBe6370FDE2dF481,
+                pythLazer: pythLazer,
                 usdcContract: usdc,
                 optimisticOracleV3: address(mockOO),
                 name: "Arbitrum-Sepolia"

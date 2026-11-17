@@ -261,6 +261,10 @@ contract DeployBazaar is Script, LinkedLibraries {
     bytes internal constant RECORDED_PYTH_UPDATE =
         hex"2a22999a19358f8c810243297f20a36a2a87e7038ca55531c3c47442da7b25bee2c6eb345971b90bf9900b5519c2814a31675ea578117037576da72c6042954b5a2b35fe01005693c7d37500065fd93743dc000402000000010400000006cdcbaa1e6d04fff80500000001705b87530c0100065fd93743dc00000000020400000000318523f19a04fff805000000000ac1a9b10c0100065fd93743dc00";
 
+    /// @dev The key Pyth signs its Pro updates with, as its verifier on Arbitrum lists it: the
+    ///      signer of RECORDED_PYTH_UPDATE.
+    address internal constant PYTH_PRO_SIGNER = 0x26FB61A864c758AE9fBA027a96010480658385B9;
+
     /// @dev Sends the verifier probe's call. `forge script` aborts a run that reads the script
     ///      contract's own address, so the script cannot fund and send the call itself; the
     ///      simulation funds this address with the fee and pranks it instead.
@@ -286,6 +290,18 @@ contract DeployBazaar is Script, LinkedLibraries {
         require(keccak256(payload) == keccak256(expected), "Pyth verifier did not return the update's payload");
     }
 
+    /// @dev Checks a verifier that trusts the deployment's own price signer in place of Pyth's: it
+    ///      trusts that signer, and not Pyth's as well. With two sources trusted at once, every
+    ///      caller could pick, second by second, whichever price suits its call (a liquidation, a
+    ///      fill, a withdrawal), since the oracle takes any update that verifies and is fresh.
+    function _assertVerifierTrustsOnly(address pythLazer, address priceSigner) internal view {
+        require(IPythLazerSigners(pythLazer).isValidSigner(priceSigner), "verifier does not trust the configured price signer");
+        require(
+            !IPythLazerSigners(pythLazer).isValidSigner(PYTH_PRO_SIGNER),
+            "verifier trusts Pyth's signer as well as the configured price signer"
+        );
+    }
+
     function run() external returns (BazaarFactory factory, HelperConfig helperConfig) {
         return deploy(_resolveBugBountyRecipient());
     }
@@ -303,12 +319,17 @@ contract DeployBazaar is Script, LinkedLibraries {
         (address pythLazer, address usdcContract, address optimisticOracleV3, string memory networkName) =
             helperConfig.activeNetworkConfig();
         _assertExternalDependencies(pythLazer, usdcContract, optimisticOracleV3);
-        if (block.chainid != 31337) _assertVerifierAcceptsPyth(pythLazer);
+        address priceSigner = helperConfig.testnetPriceSigner();
+        if (block.chainid != 31337) {
+            if (priceSigner == address(0)) _assertVerifierAcceptsPyth(pythLazer);
+            else _assertVerifierTrustsOnly(pythLazer, priceSigner);
+        }
 
         console.log("----------------------------------------------------");
         console.log("Deploying Bazaar to:", networkName);
         console.log("  USDC:              ", usdcContract);
         console.log("  Pyth Pro verifier: ", pythLazer);
+        if (priceSigner != address(0)) console.log("  Price signer:      ", priceSigner);
         console.log("  OptimisticOracleV3:", optimisticOracleV3);
         console.log("  Bug bounty:        ", bugBountyAddress);
         console.log("----------------------------------------------------");

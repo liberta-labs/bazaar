@@ -26,12 +26,12 @@ contract MockPythLazer {
     }
 
     /// @notice Sets the fee `verifyUpdate` requires.
-    function setVerificationFee(uint256 fee) external {
+    function setVerificationFee(uint256 fee) public virtual {
         verification_fee = fee;
     }
 
     /// @notice Trusts `signer` until `expiresAt`; zero stops trusting it.
-    function updateTrustedSigner(address signer, uint256 expiresAt) external {
+    function updateTrustedSigner(address signer, uint256 expiresAt) public virtual {
         trustedSignerExpiresAt[signer] = expiresAt;
     }
 
