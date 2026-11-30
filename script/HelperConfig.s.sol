@@ -126,10 +126,7 @@ contract HelperConfig is Script {
             testnetPriceSigner = priceSigner;
 
             return NetworkConfig({
-                pythLazer: pythLazer,
-                usdcContract: usdc,
-                optimisticOracleV3: address(mockOO),
-                name: "Arbitrum-Sepolia"
+                pythLazer: pythLazer, usdcContract: usdc, optimisticOracleV3: address(mockOO), name: "Arbitrum-Sepolia"
             });
         } else {
             return activeNetworkConfig;

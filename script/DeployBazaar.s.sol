@@ -295,7 +295,10 @@ contract DeployBazaar is Script, LinkedLibraries {
     ///      caller could pick, second by second, whichever price suits its call (a liquidation, a
     ///      fill, a withdrawal), since the oracle takes any update that verifies and is fresh.
     function _assertVerifierTrustsOnly(address pythLazer, address priceSigner) internal view {
-        require(IPythLazerSigners(pythLazer).isValidSigner(priceSigner), "verifier does not trust the configured price signer");
+        require(
+            IPythLazerSigners(pythLazer).isValidSigner(priceSigner),
+            "verifier does not trust the configured price signer"
+        );
         require(
             !IPythLazerSigners(pythLazer).isValidSigner(PYTH_PRO_SIGNER),
             "verifier trusts Pyth's signer as well as the configured price signer"
