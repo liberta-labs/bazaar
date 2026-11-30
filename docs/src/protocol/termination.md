@@ -47,12 +47,12 @@ Pyth Pro keeps nothing on-chain to probe, so the stored price is the evidence: a
 An insurer-vote termination is scheduled, not fixed: a vote that reaches its threshold sets a cutoff, not a price.
 
 - **Two kinds of proposal.** Every UMA termination claim opens a vote on its own cutoff the moment it is filed, for the claim's UMA bond and nothing more. An insurer with a mature stake may also file a **bare** proposal that names a cutoff with no claim behind it, for a $1,000 bond that is forfeited to the fund if the vote fails.
-- **Timing.** A bare cutoff sits **2 h to 14 days** after the proposal. A claim's vote opens 14 days before its cutoff, or at filing when that is nearer. Voting and the latch both close **one hour before the cutoff**, so every vote has at least an hour.
+- **Timing.** A bare cutoff sits **2 h to 14 days** after the proposal, never further out than the [insurance withdrawal cooldown](insurance.md#withdrawal), so an insurer who answers a bare proposal with a withdrawal request cannot redeem before its cutoff. A claim's vote opens 14 days before its cutoff, or at filing when that is nearer. Voting and the latch both close **one hour before the cutoff**, so every vote has at least an hour.
 - **Who votes.** Shares with 4-day maturity at the opening of the vote window, the listing seed included. A claim's snapshot is taken at the first touch once the window is open — the filing itself, or else the first vote — so a claim filed months ahead is counted against the supply of the fortnight before its cutoff.
 - **Latch.** The moment the vote reaches 60% of the snapshot, anyone may execute it — in the same block the votes land if a single holder has them. The pair is then scheduled to stop trading at that cutoff, or its existing schedule is pulled earlier to it.
 - **Independence.** Any number of proposals per pair; the earliest scheduled cutoff wins, and a verified UMA cutoff earlier than a pending insurer schedule pulls it in. A proposal that never reaches the threshold blocks nothing.
 - **Locks.** Votes are never withdrawn. A voted share stays locked against insurance withdrawal until its proposal's cutoff or the pair's, whichever comes first; a failed proposal releases it sooner only while the pair carries no cutoff. The same shares may back several proposals at once, at most eight live ones per voter on a pair.
-- **Cost.** A vote-scheduled pair settles under the verdict on its claim. A bare vote or a rejected claim costs the yes-voters a 13-day lock and a levy ([below](#what-a-vote-scheduled-pair-settles-at)).
+- **Cost.** A vote-scheduled pair settles under the verdict on its claim. A bare vote or a rejected claim costs the yes-voters a 14-day lock and a levy ([below](#what-a-vote-scheduled-pair-settles-at)).
 
 <details>
 <summary>Why the latch closes an hour early, and why proposals are independent</summary>
@@ -151,8 +151,8 @@ It depends on the verdict on the claim behind the vote, stamped when the price i
 | Verdict | Settlement | Yes-voters' lock | Yes-voters' forfeit |
 |---|---|---|---|
 | UMA upholds the claim | [UMA's rule](#umas-rule-the-cutoffs-update) at the vote's cutoff | lifts with the verdict | none |
-| UMA rejects the claim | [the chain rule](#the-chain-rule) | the 13-day withdrawal cooldown after the fix | half of every share they voted |
-| Bare vote, or a claim with no verdict 14 days after it was filed | the chain rule | the same 13 days | half of the dissent fraction of the voted shares, and never less than a tenth of them |
+| UMA rejects the claim | [the chain rule](#the-chain-rule) | the 14-day withdrawal cooldown after the fix | half of every share they voted |
+| Bare vote, or a claim with no verdict 14 days after it was filed | the chain rule | the same 14 days | half of the dissent fraction of the voted shares, and never less than a tenth of them |
 
 - **Dissent fraction.** The share of the snapshot that did not vote yes. A bare 60% pays a fifth, and a unanimous shutdown, a holder of the whole fund included, still pays a tenth.
 - **Forfeited shares** are credited at redemption to the bug bounty address, the same address that takes the [bug bounty tax](fees.md) on trading fees. It redeems them like any other holder, so the price every other holder redeems at is untouched whatever order they leave in, and no voter or abstainer can recapture a forfeit.
@@ -163,7 +163,7 @@ It depends on the verdict on the claim behind the vote, stamped when the price i
 <summary>Why the outcome depends on the verdict</summary>
 
 - **Upheld claims use UMA's rule** because every category UMA upholds is a break in the feed's continuity after which the next print is no price at all.
-- **The 13 days** are the cooldown a redemption on the live pair would have served.
+- **The 14 days** are the cooldown a redemption on the live pair would have served.
 - **The floor of a tenth**: ending a market with no judge has a base price that only a claim UMA upholds escapes.
 - **The fix waits for the verdict** because settling first at the pre-event price and penalizing the voters later could never make whole the traders that print shortchanged if the claim proved false.
 

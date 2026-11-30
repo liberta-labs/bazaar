@@ -166,7 +166,7 @@ contract BazaarFactory is IOptimisticOracleV3CallbackRecipient, ReentrancyGuard 
     // -------------------- Constants --------------------
     uint256 public constant MIN_DEPLOYMENT_AMOUNT = 4_000 * 1e18; // 4000 USDC in BAZAAR_SCALE (1k bond + 3k+ seed)
     uint256 public constant DEPLOYMENT_BOND_USDC = 1_000 * 1e6; // 1000 USDC bond for pair-deployment assertion
-    uint64 public constant DEPLOYMENT_LIVENESS = 48 hours;
+    uint64 public constant DEPLOYMENT_LIVENESS = 24 hours;
 
     // The bond is 5x pair deployment's because the UMA identifier is protocol-wide governance —
     // it decides how voters adjudicate every future listing and termination. The liveness window
@@ -175,9 +175,9 @@ contract BazaarFactory is IOptimisticOracleV3CallbackRecipient, ReentrancyGuard 
     // are absurd here, and the activation timelock is an exit window, not a veto. If such an
     // identifier ever activates, every DVM vote returns a non-`numericalTrue` price, so every
     // disputed assertion resolves FALSE — disputes become a profitable unconditional veto, and
-    // recovery is contested. 2 days matches pair deployment's window — the same watchers review
-    // both tracks — and sits well inside the ~7.7-day coexistence window UMA left between
-    // whitelisting a successor identifier and retiring its predecessor (the only observed
+    // recovery is contested. For the same reason the window is longer than a listing's
+    // (DEPLOYMENT_LIVENESS), and 2 days sits well inside the ~7.7-day coexistence window UMA left
+    // between whitelisting a successor identifier and retiring its predecessor (the only observed
     // migration), so a migration proposed when the successor appears finishes disputing while
     // both are still live.
     uint256 public constant IDENTIFIER_UPGRADE_BOND_USDC = 5_000 * 1e6;

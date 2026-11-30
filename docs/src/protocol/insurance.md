@@ -97,7 +97,7 @@ Two edges follow from the ring. Until a pair has an hourly interval a full day o
 | [Minimum deposit](#deposits) | $5 |
 | [Share pricing](#share-pricing) | off the fund's **value at the mark**, not its balance; first deposit 1:1 |
 | [Fresh-price requirement](#fresh-price-requirement) | a **redemption** on a live pair always needs a fresh mark; a **deposit** needs one only while the vault holds inventory |
-| [Withdrawal](#withdrawal) | request → **13-day cooldown** → **execution window**: **2 days** on a pair that trades around the clock, **4 days** on a pair with trading hours |
+| [Withdrawal](#withdrawal) | request → **14-day cooldown** → **execution window**: **2 days** on a pair that trades around the clock, **4 days** on a pair with trading hours |
 | [Rate limit (below target)](#rate-limits) | min(0.5% of OI notional, 5% of the fund) per 6-hour period |
 | [Rate limit (above target)](#rate-limits) | max(1% of OI, 10% of fund) against the same 6-hour budget |
 | [Headroom while inventory is held](#headroom-while-inventory-is-held) | a paying call pays no more than the fund's **headroom** |
@@ -161,7 +161,7 @@ A batch closed at the estates' bankruptcy price moves part of the inventory's lo
 
 ### Withdrawal
 
-request → **13-day cooldown** → **execution window**: **2 days** on a pair that trades around the clock, **4 days** on a pair with trading hours.
+request → **14-day cooldown** → **execution window**: **2 days** on a pair that trades around the clock, **4 days** on a pair with trading hours.
 
 - **Usable hours.** Both execute calls need a fresh price, so on a pair with trading hours only the hours its venue trades are usable. Four days hold a holiday next to a weekend; a longer closure can leave a request without a trading hour, and the LP files again.
 - **Two calls.** On a live pair the exit then takes at least two `executeInsuranceWithdrawal` calls inside the window. A finalized pair pays in one call.
@@ -171,6 +171,15 @@ request → **13-day cooldown** → **execution window**: **2 days** on a pair t
 - **Unclaimed locks.** A lock draws nothing on the rate-limit budget: one never claimed lapses with the window, the shares stay in the pool, and a new request starts unlocked.
 - **A lock whose claim could only open after the window closes** is refused.
 - **Reading a lock.** `BazaarPairLens.getInsuranceWithdrawalLock` reports a lock, its amount and when its claim opens.
+
+<details>
+<summary>Why the cooldown is 14 days</summary>
+
+- **What it covers.** The share price and the lock charge a leaver the losses the chain can already price. The cooldown keeps capital committed through news that has not reached the oracle yet, and makes a deposit placed to catch one gain carry the fund's risk long after it.
+- **It outlasts the 7-day identifier-upgrade timelock**, so a request filed at or after an [upgrade's approval](listing.md) ripens only after the upgrade activates.
+- **It is as long as the furthest cutoff a bare insurer proposal may name**, 14 days after filing, so a request filed at or after such a [proposal](termination.md#insurer-vote) ripens only once the pair it scheduled is already refusing withdrawals. A request filed before the proposal is not held, and neither is one filed after a UMA termination claim, whose cutoff has no upper bound.
+
+</details>
 
 <details>
 <summary>Why the window is 2 days on a 24/7 pair and 4 days on a pair with trading hours</summary>
@@ -264,7 +273,7 @@ Both the lock and the paying call run every gate below, and each judges vault he
 - **The price it fetches must be fresh:** on non-24/7 markets the frozen closing mark is refused — so LP exits happen during trading hours, and a market whose feed has died releases its LPs once the [stale-oracle termination](termination.md) settles it.
 - **Withdrawals are also blocked** from 6 s before a scheduled cutoff, and while the [settlement window](termination.md) is open, until finalize. A scheduled termination does not lock withdrawals before that point: an exit ahead of it passes every gate here like any other.
 - **Shares committed to an insurer-vote proposal** are likewise locked until its cutoff while it is pending or has scheduled the pair; once it resolves without scheduling (it failed at the latch deadline, or a cutoff at or before its own preempted it) they stay locked only while the pair carries a cutoff of its own, until the earlier of the two, and are released at once otherwise.
-- **After the fix of a pair a vote scheduled**, the yes-voters stay locked for the 13-day cooldown unless UMA upheld the claim behind the vote, and at redemption the vote's levy credits part of their voted shares to the bug bounty address (see [Termination](termination.md)); every other holder redeems at once.
+- **After the fix of a pair a vote scheduled**, the yes-voters stay locked for the 14-day cooldown unless UMA upheld the claim behind the vote, and at redemption the vote's levy credits part of their voted shares to the bug bounty address (see [Termination](termination.md)); every other holder redeems at once.
 - **Once a pair *is* finalized**, the live gates open: LPs always have an exit after settlement, for whatever remains of the fund after bad debt, paid in one call that needs no price update — a pair whose feed has died is exactly the case it must work in.
 - **One gate remains if finalize ran through the [escape hatch](termination.md) with positions still open:** exits wait until those are settled — anyone, the LP included, can settle them for gas — or 14 days beyond the hatch at most.
 
@@ -284,6 +293,7 @@ Both the lock and the paying call run every gate below, and each judges vault he
 
 - The book settles at the cutoff's own print, the price live trading would have marked it at too, so a cutoff exposes the fund to no loss that the same hours of trading would not.
 - A lock from scheduling would also hold only the LPs who were not watching: the events a UMA termination is filed for are public before anyone proposes, and its cutoff has no upper bound.
+- A bare insurer proposal is the one schedule that arrives unannounced, and there the [cooldown](#withdrawal) does the holding: a request filed in answer to it cannot ripen before the cutoff.
 
 </details>
 

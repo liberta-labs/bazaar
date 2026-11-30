@@ -1418,6 +1418,17 @@ contract BazaarPairLens {
         return uint256(orderId) | (uint256(pred) << 64) | (uint256(pred2) << 128) | BazaarTypes.AMEND_BEST_EFFORT_BIT;
     }
 
+    /// @notice An order id with the best-effort flag set (BazaarTypes.CANCEL_BEST_EFFORT_BIT), for
+    ///         BazaarPair.cancelOrders: the cancel is skipped, and reported by OrderCancelSkipped,
+    ///         rather than reverting the batch, when its order is already canceled or filled or has
+    ///         expired. A maker pulling a ladder in a moving market flags every id, so a quote
+    ///         filled while the cancel is in flight leaves the rest of the batch to cancel.
+    /// @param orderId The order to cancel
+    /// @return The id to list in cancelOrders: `orderId` with bit 192 set
+    function bestEffortCancelId(uint64 orderId) external pure returns (uint256) {
+        return uint256(orderId) | BazaarTypes.CANCEL_BEST_EFFORT_BIT;
+    }
+
     /// @notice Hint helper for MatchHints.pred: the orderId an order entering the book at
     ///         limitPrice should rest directly behind on its side (0 = it belongs at the head).
     ///         Whatever enters — a new order, an amended one, or a StopLimit a keeper arms — takes

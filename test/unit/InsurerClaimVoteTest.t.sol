@@ -35,7 +35,7 @@ contract InsurerClaimVoteTest is Test {
     uint256 constant LIVENESS = 12 hours; // mirror of TERMINATION_PROPOSAL_LIVENESS
     uint256 constant GRACE = 12 hours; // mirror of SCHEDULED_TERMINATION_GRACE
     uint256 constant VERDICT_GRACE = 14 days; // mirror of CLAIM_VERDICT_GRACE
-    uint256 constant POST_FIX_LOCK = 13 days; // mirror of INSURER_POST_FIX_LOCK
+    uint256 constant POST_FIX_LOCK = 14 days; // mirror of INSURER_POST_FIX_LOCK
     uint256 constant LEVY_BP = 5_000; // mirror of INSURER_LEVY_BP
     uint256 constant LEVY_FLOOR_BP = 1_000; // mirror of INSURER_LEVY_FLOOR_BP
     uint64 constant MAX_LEAD = 14 days; // mirror of INSURER_TERMINATION_MAX_LEAD

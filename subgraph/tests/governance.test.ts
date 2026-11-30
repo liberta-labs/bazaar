@@ -20,6 +20,7 @@ import {
 import {
   ALICE,
   CAROL,
+  FACTORY_DEPLOYMENT_LIVENESS,
   PAIR,
   SEED,
   adlExecuted,
@@ -61,6 +62,13 @@ describe("listings and identifier upgrades", () => {
     assert.fieldEquals("Pair", PAIR.toHexString(), "listing", ASSERTION_A.toHexString())
     assert.fieldEquals("Protocol", "bazaar", "pairCount", "1")
     assert.fieldEquals("Protocol", "bazaar", "umaIdentifier", "0x4153534552545f54525554483200000000000000000000000000000000000000")
+  })
+
+  test("a listing's liveness ends when the factory it was proposed on says", () => {
+    mockFactoryReads()
+    handlePairDeploymentProposed(pairDeploymentProposed(ASSERTION_A))
+    let endsAt = BigInt.fromI32(1800000000).plus(BigInt.fromI32(FACTORY_DEPLOYMENT_LIVENESS))
+    assert.fieldEquals("ListingProposal", ASSERTION_A.toHexString(), "livenessEndsAt", endsAt.toString())
   })
 
   test("a listing voided after its identifier's removal is marked Voided", () => {

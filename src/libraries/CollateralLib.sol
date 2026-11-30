@@ -908,23 +908,26 @@ library CollateralLib {
             // An account holding a position must retain margin in COLLATERAL proper — cash, not
             // equity. The margin check below is EQUITY-based (collateral + unrealized PnL), so
             // without a cash floor a profitable position could withdraw its entire deposit and
-            // carry the margin on paper profit alone. That state fails two ways:
+            // carry the margin on unrealized profit alone. The floor is there for two reasons:
             // - Every trading fee is charged against bucket collateral:
             //   MatchingEngineLib._checkMargin rejects any fill whose fee exceeds it and the
             //   caller AUTO-CANCELS the order — the holder could not close through the book
             //   until they re-deposited. Either floor rate covers the worst-case closing fee
             //   with multiples to spare (mmrBp never sits below 4x the taker insurance fee's
             //   hard cap).
-            // - Paper profit is only as good as the mark, and it evaporates in the same adverse
-            //   move it would need to buffer.
-            // The retained rate follows how the pair can move against that buffer:
-            // - Continuously traded pairs retain mmrBp: price walks, liquidation can interpose
-            //   at the maintenance line, so cash beyond it buys little.
-            // - Non-continuously traded pairs retain imrBp: price jumps the session gap where no
-            //   liquidation can interpose and the mark the profit is measured at is frozen, so
-            //   the cash must carry the position through a reopen on its own. imrBp — at least
-            //   twice the demonstrated reopen gap — does that with the full IMR-MMR band to
-            //   spare, with no help from the profit the same gap may have erased.
+            // - It judges the withdrawal with the unrealized profit valued at zero, as
+            //   _checkMargin values it on a fill. Profit does absorb an adverse move unit for
+            //   unit while it lasts, so the equity check below already holds a withdrawer to the
+            //   margin of a newly opened position. The floor adds depth beyond that: it asks
+            //   what cash the account would still hold if the whole profit reversed.
+            // The retained rate is the level that remaining cash has to meet:
+            // - Continuously traded pairs retain mmrBp: price walks, so an account whose profit
+            //   has reversed only needs maintenance-level cash, the line where liquidation can
+            //   interpose. Cash beyond it buys little.
+            // - Non-continuously traded pairs retain imrBp: price jumps the session gap, where
+            //   no liquidation can interpose and depth is the only protection. A reopen that
+            //   takes the whole profit still leaves initial-level cash behind the position, and
+            //   profit frees none of it until a closing fill realizes it into collateral.
             // The pair's CURRENT rates apply, not the lagged rate liquidation judges by: the lag
             // exists so a rising requirement cannot liquidate a position before the rise has
             // held; a withdrawal is a new voluntary release of equity and prices the requirement

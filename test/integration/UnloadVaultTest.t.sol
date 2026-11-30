@@ -689,6 +689,8 @@ contract UnloadVaultTest is IntegrationBase {
     ///         and waits for the floor like any other residual-equity fill. A rate the market has
     ///         not carried for a day cannot pull the edge toward bankruptcy.
     function test_unload_band_readsTheLaggedMinimum() public {
+        // Room on the clock for the day-old sample below, whatever time the fixture's listing left.
+        vm.warp(vm.getBlockTimestamp() + 25 hours);
         _deposit(carol, 20_000 * BAZAAR_SCALE);
         _deposit(dave, 20_000 * BAZAAR_SCALE);
         _setVaultPendingLiqRaw(BTC, 46_000 * BAZAAR_SCALE, 46_000 * BAZAAR_SCALE, true);

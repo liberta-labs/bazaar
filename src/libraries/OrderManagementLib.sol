@@ -384,38 +384,97 @@ library OrderManagementLib {
         );
     }
 
-    /// @notice Cancel an order — callable by order creator via BazaarPair. Unlinks it from the
-    ///         book in the same write, so a canceled order is out of the matching walk's reach
-    ///         within its own transaction, and returns whatever keeper bounty it still holds to
-    ///         the owner's claimable balance.
-    /// @dev An order that is already terminal or expired cannot be canceled again, but it may
+    /// @notice Cancels the acting user's orders — via BazaarPair.cancelOrders. Each cancel unlinks
+    ///         its order from the book in the same write, so a canceled order is out of the
+    ///         matching walk's reach within its own transaction, and returns whatever keeper bounty
+    ///         the order still holds to the owner's claimable balance. The batch is all or
+    ///         nothing, except that an id flagged best-effort (BazaarTypes.CANCEL_BEST_EFFORT_BIT)
+    ///         whose order is already canceled or filled, or has expired, is skipped and reported
+    ///         by OrderCancelSkipped.
+    /// @dev Called via DELEGATECALL. The caller bounds the list's length and handles the relayer
+    ///      fee; nothing here moves USDC.
+    ///
+    ///      An order that is already terminal or expired cannot be canceled again, but it may
     ///      still hold a bounty: the walk's auto-cancels, the TP/SL fence, a liquidation or a
     ///      deleverage stamp an order terminal without touching the escrow, and expiry needs no
-    ///      write at all. For such an order this call refunds the bounty instead of reverting,
-    ///      so the owner always has one route to it — including after the pair terminates, when
-    ///      the permissionless sweep is closed.
-    function cancelOrder(
+    ///      write at all. For such an order the cancel refunds the bounty instead of failing,
+    ///      flagged or not, so the owner always has one route to it — including after the pair
+    ///      terminates, when the permissionless sweep is closed.
+    ///
+    ///      A flagged cancel skips only an order that can no longer fill, so a skip never leaves
+    ///      open an order the caller asked to close. An id naming no order, or another user's,
+    ///      reverts flagged or not: an order's owner is fixed at its creation, so no fill, cancel
+    ///      or expiry in flight trips that refusal; only a wrong id does.
+    /// @param orders The pair's order storage
+    /// @param positionBuckets Storage mapping of position buckets
+    /// @param userActiveLimitOrders Per-user active Limit/StopLimit order sets
+    /// @param restingTallies Per-user tallies of the Limit/StopLimit sets
+    /// @param book The pair's book heads/counts
+    /// @param feeEscrow The pair's fee escrow, which holds the orders' keeper bounties
+    /// @param orderIds The orders to cancel, each id optionally carrying the best-effort flag in
+    ///        bit 192 (BazaarTypes.CANCEL_BEST_EFFORT_BIT); with any other bit above the order id
+    ///        set, the id names no order
+    /// @param caller The acting user; every order must be theirs
+    /// @param pairId The pair's id, for events
+    /// @param currentBlock The pair's L2 block number, against which expiry is judged
+    function cancelOrders(
         mapping(uint256 => BazaarTypes.Order) storage orders,
         mapping(address => BazaarTypes.PositionBucket) storage positionBuckets,
         mapping(address => EnumerableSet.UintSet) storage userActiveLimitOrders,
         mapping(address => BazaarTypes.RestingTally) storage restingTallies,
         BazaarTypes.OrderBook storage book,
         BazaarTypes.FeeEscrow storage feeEscrow,
-        uint256 orderId,
+        uint256[] calldata orderIds,
+        address caller,
         bytes32 pairId,
         uint64 currentBlock
     ) external {
+        BazaarTypes.PositionBucket storage bucket = positionBuckets[caller];
+        EnumerableSet.UintSet storage activeSet = userActiveLimitOrders[caller];
+        BazaarTypes.RestingTally storage tally = restingTallies[caller];
+        for (uint256 i; i < orderIds.length; ++i) {
+            _cancelOne(orders, bucket, activeSet, tally, book, feeEscrow, orderIds[i], caller, pairId, currentBlock);
+        }
+    }
+
+    /// @dev One cancel: resolve the id, refund a terminal order's bounty or skip or refuse it, and
+    ///      otherwise stamp the order canceled and take it out of the book, its owner's set and
+    ///      the set's tally, or off its position slot.
+    function _cancelOne(
+        mapping(uint256 => BazaarTypes.Order) storage orders,
+        BazaarTypes.PositionBucket storage bucket,
+        EnumerableSet.UintSet storage activeSet,
+        BazaarTypes.RestingTally storage tally,
+        BazaarTypes.OrderBook storage book,
+        BazaarTypes.FeeEscrow storage feeEscrow,
+        uint256 idWord,
+        address caller,
+        bytes32 pairId,
+        uint64 currentBlock
+    ) private {
+        // Order ids stay far below bit 192, so clearing the flag leaves the id; any other high bit
+        // left set names an order that does not exist, which reverts below.
+        uint256 orderId = idWord & ~BazaarTypes.CANCEL_BEST_EFFORT_BIT;
         BazaarTypes.Order storage order = orders[orderId];
 
         if (order.creator == address(0)) revert OrderManagementLib__OrderNotFound(orderId);
+        if (order.creator != caller) revert OrderManagementLib__RequestorIsNotOrderOwner(orderId, caller);
         if (order.canceledBlock != 0 || order.filledBlock != 0 || currentBlock > order.expiryBlock) {
             if (feeEscrow.bounty[orderId] != 0) {
-                FeeEscrowLib.refundBounty(feeEscrow, pairId, orderId, order.creator);
+                FeeEscrowLib.refundBounty(feeEscrow, pairId, orderId, caller);
                 return;
             }
-            if (currentBlock > order.expiryBlock && order.canceledBlock == 0 && order.filledBlock == 0) {
-                revert OrderManagementLib__OrderAlreadyExpired(orderId);
+            bool expiredLive = order.canceledBlock == 0 && order.filledBlock == 0;
+            if (idWord != orderId) {
+                emit BazaarTypes.OrderCancelSkipped(
+                    pairId,
+                    orderId,
+                    caller,
+                    expiredLive ? BazaarTypes.CancelSkipReason.Expired : BazaarTypes.CancelSkipReason.Inactive
+                );
+                return;
             }
+            if (expiredLive) revert OrderManagementLib__OrderAlreadyExpired(orderId);
             revert OrderManagementLib__OrderIsNotActive(orderId);
         }
 
@@ -426,27 +485,21 @@ library OrderManagementLib {
 
         order.canceledBlock = currentBlock;
         OrderBookLib.unlink(orders, book, orderId);
-        FeeEscrowLib.refundBounty(feeEscrow, pairId, orderId, order.creator);
+        FeeEscrowLib.refundBounty(feeEscrow, pairId, orderId, caller);
 
         // Clear position-bucket order-slot pointer for slot-bound types
         if (ot == BazaarTypes.OrderType.TakeProfit) {
-            positionBuckets[order.creator].takeProfitOrderId = 0;
+            bucket.takeProfitOrderId = 0;
         } else if (ot == BazaarTypes.OrderType.StopLoss) {
-            positionBuckets[order.creator].stopLossOrderId = 0;
+            bucket.stopLossOrderId = 0;
         }
 
         // Remove from active limit orders set (Limit + StopLimit share this set), and take the
         // remaining leg out of the set's tally so an owner who cancels and requotes keeps a
         // tally the next gate can bound from.
         if (ot == BazaarTypes.OrderType.Limit || ot == BazaarTypes.OrderType.StopLimit) {
-            userActiveLimitOrders[order.creator].remove(orderId);
-            CollateralLib._tallySub(
-                restingTallies[order.creator],
-                order.isLong,
-                waitingStop,
-                order.size - order.filledSize,
-                order.limitPrice
-            );
+            activeSet.remove(orderId);
+            CollateralLib._tallySub(tally, order.isLong, waitingStop, order.size - order.filledSize, order.limitPrice);
         }
 
         OrderBookLib.emitOrderUpdated(

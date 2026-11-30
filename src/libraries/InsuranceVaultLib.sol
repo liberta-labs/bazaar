@@ -50,8 +50,14 @@ library InsuranceVaultLib {
     ///         the fund's risk long after it. Longer than BazaarFactory.IDENTIFIER_UPGRADE_TIMELOCK,
     ///         so a request filed at or after an identifier upgrade's approval ripens only after the
     ///         upgrade activates. Only one filed more than the difference before approval can ripen
-    ///         inside the notice period the timelock gives traders.
-    uint256 internal constant INSURANCE_WITHDRAWAL_COOLDOWN = 13 days;
+    ///         inside the notice period the timelock gives traders. No shorter than
+    ///         BazaarPairTerminator.INSURER_TERMINATION_MAX_LEAD, the furthest a bare insurer
+    ///         proposal's cutoff may sit from its filing, so a request filed at or after such a
+    ///         proposal ripens no earlier than that cutoff, and a pair the vote scheduled refuses
+    ///         redemptions from BazaarTypes.LIMBO_LEAD before it. A request filed before the
+    ///         proposal can still be redeemed ahead of the cutoff, and so can one filed after a UMA
+    ///         termination claim, whose cutoff has no upper bound.
+    uint256 internal constant INSURANCE_WITHDRAWAL_COOLDOWN = 14 days;
     /// @notice How long a request stays executable once its cooldown has run, on a continuously
     ///         traded pair (withdrawalWindowOf). Both execute calls need a fresh price, and a 24/7
     ///         venue prints one at any hour. Two days outlast an ADL window that resolves at the

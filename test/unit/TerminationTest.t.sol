@@ -519,7 +519,7 @@ contract Phase2InsurerVoteTest is Test {
     uint64 constant MIN_LEAD = 2 hours; // mirror of INSURER_TERMINATION_MIN_LEAD
     uint64 constant LATCH_LEAD = 1 hours; // mirror of INSURER_TERMINATION_LATCH_LEAD
     uint64 constant MAX_LEAD = 14 days; // mirror of INSURER_TERMINATION_MAX_LEAD
-    uint256 constant POST_FIX_LOCK = 13 days; // mirror of INSURER_POST_FIX_LOCK (INSURANCE_WITHDRAWAL_COOLDOWN)
+    uint256 constant POST_FIX_LOCK = 14 days; // mirror of INSURER_POST_FIX_LOCK (INSURANCE_WITHDRAWAL_COOLDOWN)
     uint256 constant LEVY_BP = 5_000; // mirror of INSURER_LEVY_BP
     uint256 constant LEVY_FLOOR_BP = 1_000; // mirror of INSURER_LEVY_FLOOR_BP
     uint64 constant MATURITY = 4 days; // mirror of INSURER_SHARE_MATURITY_PERIOD
@@ -2332,9 +2332,15 @@ contract Phase2OracleUpgradeTest is Test {
         assertEq(factory.IDENTIFIER_UPGRADE_BOND_USDC(), 5_000 * 1e6, "bond = 5,000 USDC");
         assertEq(factory.IDENTIFIER_UPGRADE_TIMELOCK(), 7 days, "activation timelock = 7 days");
         assertEq(factory.IDENTIFIER_UPGRADE_MIN_NOTICE(), 4 days, "removed-incumbent notice = 4 days");
-        // Pair-deployment params: 48h liveness, cheap pair deployments stay cheap.
-        assertEq(factory.DEPLOYMENT_LIVENESS(), 48 hours, "deployment liveness = 48 hours");
+        // Pair-deployment params: 24h liveness, cheap pair deployments stay cheap.
+        assertEq(factory.DEPLOYMENT_LIVENESS(), 24 hours, "deployment liveness = 24 hours");
         assertEq(factory.DEPLOYMENT_BOND_USDC(), 1_000 * 1e6, "deployment bond = 1,000 USDC");
+        // The protocol-wide decision gets the longer review window.
+        assertGt(
+            factory.IDENTIFIER_UPGRADE_LIVENESS(),
+            factory.DEPLOYMENT_LIVENESS(),
+            "identifier upgrades are disputable for longer than listings"
+        );
     }
 
     // -------------------- activation timelock --------------------
@@ -2846,7 +2852,7 @@ contract TerminationProposalTest is Test {
         assertEq(_count(claim, "forfeit half of their voted shares"), 1, "the levy is disclosed");
         assertEq(_count(claim, "Without a result 14 days after submission"), 1, "verdict grace figure");
         assertEq(_count(claim, "never less than 10 percent of them"), 1, "levy floor figure");
-        assertEq(_count(claim, "may not redeem for 13 days after the settlement"), 1, "voter lock figure");
+        assertEq(_count(claim, "may not redeem for 14 days after the settlement"), 1, "voter lock figure");
         assertEq(_count(claim, bytes(string.concat("halts trading ", halt, " seconds before"))), 1, "halt figure");
         assertEq(
             _count(claim, "settles at the price carried by the Pyth Pro one-second update stamped with the scheduled"),

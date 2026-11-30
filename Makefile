@@ -227,8 +227,8 @@ deploy-pair-anvil:
 	ASSERTION_ID=$$(cast receipt $$TX_HASH --rpc-url $(ANVIL_RPC_URL) --json | \
 		jq -r '.logs[] | select(.topics[0] == "0xb3076a86f17e6bb64607292bdf4d72989c0cbe43651a097d912dd1a4b9c82dd6") | .topics[2]') && \
 	echo "  Assertion ID: $$ASSERTION_ID" && \
-	echo "=== Step 3: Warping 48 hours (DEPLOYMENT_LIVENESS) ===" && \
-	cast rpc evm_increaseTime 172801 --rpc-url $(ANVIL_RPC_URL) > /dev/null && \
+	echo "=== Step 3: Warping 24 hours (DEPLOYMENT_LIVENESS) ===" && \
+	cast rpc evm_increaseTime 86401 --rpc-url $(ANVIL_RPC_URL) > /dev/null && \
 	cast rpc evm_mine --rpc-url $(ANVIL_RPC_URL) > /dev/null && \
 	echo "=== Step 4: Settling Deployment ===" && \
 	cast send $$FACTORY \

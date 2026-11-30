@@ -746,7 +746,7 @@ contract BazaarFactoryTest is Test {
     // -------------------- degraded mode (identifier de-whitelisted) --------------------
 
     /// @notice Fail closed: while the protocol's identifier is off UMA's live whitelist, no dispute
-    ///         on a new listing could be resolved, so it would pass after its 48h liveness unless
+    ///         on a new listing could be resolved, so it would pass after its liveness unless
     ///         disputed at the cost of a bond that never returns. Submission reverts instead.
     function testProposePairDeployment_RevertsWhileIdentifierDewhitelisted() public {
         bytes32 current = factory.umaIdentifier();

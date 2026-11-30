@@ -1328,9 +1328,6 @@ contract BazaarPair is Initializable, ReentrancyGuardTransient {
     // ║                      SECTION 7: ORDERS                       ║
     // ╚══════════════════════════════════════════════════════════════╝
 
-    // -------------------- Errors --------------------
-    error BazaarPair__RequestorIsNotOrderOwner();
-
     // -------------------- Constants --------------------
     uint256 internal constant MIN_ORDER_AMOUNT = BazaarTypes.MIN_ORDER_AMOUNT; // min order size (5 USDC)
     uint256 internal constant MAX_SLIPPAGE_BP = BazaarTypes.MAX_SLIPPAGE_BP; // 10% max slippage for market-type orders
@@ -1470,8 +1467,15 @@ contract BazaarPair is Initializable, ReentrancyGuardTransient {
         _refundEth(ethRefund);
     }
 
-    /// @notice Cancels one or more of the caller's (or, when relayed, the signer's) orders.
-    /// @param orderIds The orders to cancel; each must be live and owned by the acting user.
+    /// @notice Cancels one or more of the caller's (or, when relayed, the signer's) orders. The
+    ///         batch is all or nothing, except that an id flagged best-effort
+    ///         (BazaarTypes.CANCEL_BEST_EFFORT_BIT) whose order is already canceled or filled, or
+    ///         has expired, is skipped and reported by OrderCancelSkipped. A terminal order that
+    ///         still holds a keeper bounty is never refused, flagged or not: the cancel refunds
+    ///         the bounty. A relayed batch whose every id is skipped still consumes the nonce and
+    ///         pays the relayer fee: its signer asked that the batch not revert on those orders.
+    /// @param orderIds The orders to cancel, each owned by the acting user. An unflagged id's order
+    ///        must be live or hold a bounty; a flagged id is the order id with bit 192 set.
     /// @param nonce The signer's meta-tx nonce (ignored for a self-submitted call).
     /// @param deadline Signature expiry timestamp (ignored for a self-submitted call).
     /// @param relayerFee USDC owed to msg.sender for a relayed call (ignored when unsigned).
@@ -1493,9 +1497,9 @@ contract BazaarPair is Initializable, ReentrancyGuardTransient {
         );
         (address user, uint256 effRelayerFee) = _resolveUser(structHash, nonce, deadline, relayerFee, signature);
 
-        // Reject an EMPTY list: with no order consumed the loop below is a no-op, and a relayed
+        // Reject an EMPTY list: with no order consumed the batch below is a no-op, and a relayed
         // one would still consume the signer's nonce and pay the relayer fee for nothing. The
-        // upper bound keeps the loop's gas predictable. The empty case reuses the
+        // upper bound keeps the batch's gas predictable. The empty case reuses the
         // too-many-cancels error rather than declaring a second one.
         if (orderIds.length == 0 || orderIds.length > MAX_CANCELS_PER_CALL) {
             revert BazaarPair__ExceedsMaxCancelsPerCall();
@@ -1504,29 +1508,24 @@ contract BazaarPair is Initializable, ReentrancyGuardTransient {
         // Relayed call: the fee is pulled from the wallet into the escrow, never from the bucket
         // or the vault, and before any order is canceled. A relayer sends the call only after
         // simulating it, but the signer can still move its USDC or allowance before the call
-        // lands; the transfer then fails here, ahead of the loop, so the relayer pays for a short
-        // revert rather than for every cancel the loop would have run and unwound.
+        // lands; the transfer then fails here, ahead of the batch, so the relayer pays for a short
+        // revert rather than for every cancel the batch would have run and unwound.
         if (effRelayerFee > 0) {
             _pullRelayerFee(user, effRelayerFee, permitData, MetaTxLib.CANCEL_ORDERS_TYPEHASH, nonce);
         }
 
-        uint64 currentBlock = _l2Block();
-        for (uint256 i; i < orderIds.length; ++i) {
-            if (orders[orderIds[i]].creator != user) {
-                revert BazaarPair__RequestorIsNotOrderOwner();
-            }
-            OrderManagementLib.cancelOrder(
-                orders,
-                positionBuckets,
-                userActiveLimitOrders,
-                restingTally,
-                book,
-                feeEscrow,
-                orderIds[i],
-                pairId,
-                currentBlock
-            );
-        }
+        OrderManagementLib.cancelOrders(
+            orders,
+            positionBuckets,
+            userActiveLimitOrders,
+            restingTally,
+            book,
+            feeEscrow,
+            orderIds,
+            user,
+            pairId,
+            _l2Block()
+        );
     }
 
     /// @notice Amends the caller's (or, when relayed, the signer's) resting limit orders in place.

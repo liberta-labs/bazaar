@@ -787,6 +787,17 @@ library BazaarTypes {
     // it. Bits above it must be zero.
     uint256 internal constant AMEND_BEST_EFFORT_BIT = 1 << 192;
 
+    // The best-effort flag of a cancelOrders id: the same bit an amendment's id word flags with,
+    // set above the order id. A flagged cancel whose order is already canceled or filled, or has
+    // expired, and holds no keeper bounty is skipped (OrderCancelSkipped) and the batch goes on;
+    // one still holding a bounty has it refunded, flagged or not. A taker can fill a quote, a walk
+    // or a liquidation can cancel it, and its expiry can pass while a cancel is in flight; without
+    // the flag one such order reverts the batch and leaves every other order in it open. A
+    // skipped order can no longer fill, which is what the cancel asked for. An id that names no
+    // order, or another user's, still reverts the batch. The flag rides inside the signed id list,
+    // so a relayer cannot set or clear it.
+    uint256 internal constant CANCEL_BEST_EFFORT_BIT = AMEND_BEST_EFFORT_BIT;
+
     // Shared node-visit ceiling for book walks: caps the matching walk (MatchHints.maxSteps is
     // clamped to it; 0 selects it as the default) and caps OrderBookLib's insert repair walk.
     // Sized so the worst-case arrival — 32 cold settlements in one transaction — stays a modest
@@ -997,6 +1008,25 @@ library BazaarTypes {
     ///      rests at its old price until its owner acts.
     event OrderAmendSkipped(
         bytes32 indexed pairId, uint256 indexed orderId, address indexed owner, AmendSkipReason reason
+    );
+
+    /// @notice Why a best-effort cancel (CANCEL_BEST_EFFORT_BIT) left its order as it was: the
+    ///         order is already canceled or filled, or it has expired, and it holds no keeper
+    ///         bounty to refund.
+    enum CancelSkipReason {
+        Inactive,
+        Expired
+    }
+
+    /// @notice A best-effort cancel was skipped: its order was already out of reach of a fill and
+    ///         held no keeper bounty, so the cancel wrote nothing and emits no OrderUpdated.
+    ///         Reported so an owner can tell the orders this call canceled from those that were
+    ///         already gone.
+    /// @dev An order skipped as expired is left as its expiry left it, still linked in the book if
+    ///      it rested there: the walks and prunes that clear expired orders remove it, as they would
+    ///      without the cancel.
+    event OrderCancelSkipped(
+        bytes32 indexed pairId, uint256 indexed orderId, address indexed owner, CancelSkipReason reason
     );
 
     event PositionBucketUpdated(

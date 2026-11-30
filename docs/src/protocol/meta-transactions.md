@@ -13,7 +13,7 @@ Each function takes a `(nonce, deadline, relayerFee, signature)` tuple, and ever
 |---|---|
 | Domain | name `"BazaarPair"`, version `"1"`, chainId, verifying contract (re-derived if chainId changes — fork protection) |
 | Nonces | strictly sequential per user, kept separately on each pair (`metaTxNonces(user)`) |
-| Deadline | must not be passed, and at most **10 s** in the future (`MAX_DEADLINE_WINDOW`) — a signature cannot be warehoused |
+| Deadline | must not be passed, and at most **30 s** in the future (`MAX_DEADLINE_WINDOW`) — long enough to approve the wallet prompt, short enough that a signature cannot be warehoused |
 | Relayer fee | ≤ **$1** per action, charged at its USDC floor; the rules follow the table |
 | Price staleness | the same 3 s bound as every other path — but `priceUpdate` sits outside the signed payload, so the relayer attaches a fresh price at submission and an earlier signature still lands on it |
 

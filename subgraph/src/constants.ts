@@ -15,7 +15,8 @@ export const CANDLE_INTERVALS: i32[] = [60, 300, 900, 3600, 14400, 86400]
 // UMA liveness of each assertion kind, mirrored from the contracts so a keeper can see when an
 // undisputed assertion becomes settleable: BazaarFactory.DEPLOYMENT_LIVENESS,
 // BazaarFactory.IDENTIFIER_UPGRADE_LIVENESS and BazaarPairTerminator.TERMINATION_PROPOSAL_LIVENESS.
-export const DEPLOYMENT_LIVENESS = BigInt.fromI32(48 * 3600)
+// A listing reads its factory's DEPLOYMENT_LIVENESS and uses this copy only if that read fails.
+export const DEPLOYMENT_LIVENESS = BigInt.fromI32(24 * 3600)
 export const IDENTIFIER_UPGRADE_LIVENESS = BigInt.fromI32(2 * 86400)
 export const TERMINATION_PROPOSAL_LIVENESS = BigInt.fromI32(12 * 3600)
 

@@ -133,7 +133,8 @@ export function handlePairDeployed(event: PairDeployed): void {
 }
 
 export function handlePairDeploymentProposed(event: PairDeploymentProposed): void {
-  protocolFor(BazaarFactory.bind(event.address)).save()
+  let factory = BazaarFactory.bind(event.address)
+  protocolFor(factory).save()
   let deployer = getOrCreateAccount(event.params.deployer, event.block.timestamp)
 
   let listing = new ListingProposal(event.params.assertionId)
@@ -145,7 +146,10 @@ export function handlePairDeploymentProposed(event: PairDeploymentProposed): voi
   listing.status = "Pending"
   listing.disputed = false
   listing.proposedAt = event.block.timestamp
-  listing.livenessEndsAt = event.block.timestamp.plus(DEPLOYMENT_LIVENESS)
+  // The liveness is read from the factory that emitted the proposal, so the end is right on every
+  // deployment whatever liveness it was built with.
+  let liveness = factory.try_DEPLOYMENT_LIVENESS()
+  listing.livenessEndsAt = event.block.timestamp.plus(liveness.reverted ? DEPLOYMENT_LIVENESS : liveness.value)
   listing.transactionHash = event.transaction.hash
   listing.save()
 

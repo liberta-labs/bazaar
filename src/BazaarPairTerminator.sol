@@ -1044,6 +1044,8 @@ contract BazaarPairTerminator is IOptimisticOracleV3CallbackRecipient, Reentranc
     ///         Bounds how long voted shares stay locked and how long an unresolved bond can sit
     ///         here. Also what keeps the pair's deposit-lot pruning honest: a lot too young to vote
     ///         on a proposal is younger than INSURER_LOT_RETENTION_PERIOD for the whole vote.
+    ///         InsuranceVaultLib.INSURANCE_WITHDRAWAL_COOLDOWN is no shorter, so an insurer who
+    ///         answers a bare proposal with a withdrawal request cannot redeem before its cutoff.
     uint256 internal constant INSURER_TERMINATION_MAX_LEAD = 14 days;
     uint256 internal constant INSURER_TERMINATION_THRESHOLD_BP = 6_000; // 60%
     /// @notice The bond a bare proposal posts, held here until the proposal resolves: the same

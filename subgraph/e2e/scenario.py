@@ -70,7 +70,7 @@ def list_pair():
     topic = run([CAST, "keccak", "PairDeploymentProposed(bytes32,bytes32,address,bytes32,string,uint256)"])
     log = next(lg for lg in r["logs"] if lg["topics"][0] == topic)
     S["pairId"], S["assertionId"] = log["topics"][1], log["topics"][2]
-    warp(48 * 3600 + 1)  # the listing's UMA liveness
+    warp(24 * 3600 + 1)  # the listing's UMA liveness
     send(K[0], A["factory"], "settleDeploymentProposal(bytes32)", S["assertionId"])
     S["pair"] = call(A["factory"], "getPairAddress(bytes32)(address)", S["pairId"])[0]
     assert S["pair"] != ZERO, "pair not deployed"

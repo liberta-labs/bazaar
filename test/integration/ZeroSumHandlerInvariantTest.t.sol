@@ -667,15 +667,20 @@ contract ZeroSumHandler is Test {
         if (_fingerprint(a) != before) ghostFills++;
     }
 
-    /// @dev Cancel one of an actor's live resting orders: the leg leaves the resting tally.
+    /// @dev Cancel one of an actor's live resting orders: the leg leaves the resting tally. Half
+    ///      the time the cancel is best-effort and lists the order twice, so the second listing
+    ///      finds it canceled and is skipped, writing nothing.
     function cancelResting(uint256 actorSeed, uint256 pickSeed) public {
         address a = traders[bound(actorSeed, 0, traders.length - 2)];
         (uint256[] memory ids, uint256 count,,) = lens.getUserActiveLimitOrders(address(pair), a);
         if (count == 0) return;
-        uint256[] memory one = new uint256[](1);
-        one[0] = ids[bound(pickSeed, 0, count - 1)];
+        uint256 id = ids[bound(pickSeed, 0, count - 1)];
+        bool bestEffort = (pickSeed >> 128) & 1 == 1;
+        uint256[] memory list = new uint256[](bestEffort ? 2 : 1);
+        list[0] = bestEffort ? id | BazaarTypes.CANCEL_BEST_EFFORT_BIT : id;
+        if (bestEffort) list[1] = list[0];
         vm.prank(a);
-        try pair.cancelOrders(one, 0, 0, 0, "", "") {
+        try pair.cancelOrders(list, 0, 0, 0, "", "") {
             ghostCancels++;
         } catch {}
     }

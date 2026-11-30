@@ -249,9 +249,9 @@ Passing IMR is not sufficient to withdraw. While a position is open, the account
 The floor does two jobs the IMR check alone cannot.
 
 - It guarantees the fee that closes the position is always payable, since fees come out of collateral rather than out of equity.
-- And it keeps margin in money that survives a reversal: paper profit evaporates in the same move it would need to buffer.
+- And it judges the withdrawal with the unrealized profit valued at zero, the way a fill is judged. Profit does absorb an adverse move for as long as it lasts, so the IMR check already holds a withdrawer to the margin of a newly opened position; the floor adds depth beyond that by asking what cash the account would still hold if the whole profit reversed.
 
-The asset-class split follows from what liquidation can do — on a 24/7 market a keeper can interpose as the position deteriorates, so maintenance-level cash is enough; across a reopen gap no liquidation can interpose at all, which is why session-bound pairs hold the initial level instead.
+The asset-class split follows from what that remaining cash has to do. On a 24/7 market an account whose profit has reversed only needs to stand at the maintenance line, where a keeper can interpose, so maintenance-level cash is enough. Across a reopen gap no liquidation can interpose at all and depth is the only protection, so session-bound pairs keep initial-level cash, and profit frees none of it until a closing fill realizes it into collateral.
 
 </details>
 

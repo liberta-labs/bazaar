@@ -66,7 +66,14 @@ library MetaTxLib {
     error MetaTx__RelayerFeeExceedsMax(uint256 fee, uint256 max);
     error MetaTx__DeadlineTooFar(uint256 deadline, uint256 maxDeadline);
 
-    uint256 internal constant MAX_DEADLINE_WINDOW = 10 seconds;
+    /// @notice How far past the block's timestamp a signed deadline may lie.
+    /// @dev    The deadline is signed, so it is stamped before the wallet prompt opens: the window has
+    ///         to cover the signer reading and approving the prompt as well as the relayer landing
+    ///         the call. It stays short because the relayer picks the landing moment anywhere inside
+    ///         it and `priceUpdate` sits outside the signature, so a relayed market order fills near
+    ///         the price of whichever moment the relayer picks (its slippage is measured from that
+    ///         price); only a signed limit price bounds the fill absolutely.
+    uint256 internal constant MAX_DEADLINE_WINDOW = 30 seconds;
 
     // -------------------- Functions --------------------
 

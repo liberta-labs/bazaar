@@ -98,9 +98,16 @@ function param(name: string, value: ethereum.Value): ethereum.EventParam {
 // Factory
 // ---------------------------------------------------------------------------------------------
 
+// The mocked factory's listing liveness. It differs from the subgraph's fallback copy, so a test
+// can tell the two apart.
+export const FACTORY_DEPLOYMENT_LIVENESS: i32 = 48 * 3600
+
 export function mockFactoryReads(): void {
   createMockedFunction(FACTORY, "umaIdentifier", "umaIdentifier():(bytes32)").returns([
     ethereum.Value.fromFixedBytes(IDENTIFIER),
+  ])
+  createMockedFunction(FACTORY, "DEPLOYMENT_LIVENESS", "DEPLOYMENT_LIVENESS():(uint64)").returns([
+    uint(FACTORY_DEPLOYMENT_LIVENESS),
   ])
 }
 

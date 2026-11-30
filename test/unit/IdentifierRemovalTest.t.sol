@@ -505,7 +505,8 @@ contract IdentifierRemovalTest is Test {
         bytes32 listing = _proposeListing();
         bytes32 upgrade = _proposeUpgrade(SUCCESSOR);
 
-        vm.warp(vm.getBlockTimestamp() + factory.DEPLOYMENT_LIVENESS() + 1);
+        // Past both liveness windows; the upgrade's is the longer.
+        vm.warp(vm.getBlockTimestamp() + factory.IDENTIFIER_UPGRADE_LIVENESS() + 1);
         factory.settleIdentifierUpgradeProposal(upgrade);
         uint256 approvedAt = vm.getBlockTimestamp();
 

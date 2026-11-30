@@ -388,6 +388,28 @@ happens most in the markets that move fastest.
 - `cancelOrders(orderIds[], …)` — creator-only, up to 34 per call (every order one user can hold
   live: 32 resting Limit/StopLimit orders, a take-profit and a stop-loss). Canceling unlinks the
   order from the book in the same write, so no walk can ever fill it afterwards.
+- **The batch is all or nothing, with the same opt-out as amendments.** Cancelling an order that
+  is already canceled, filled or expired reverts the batch, unless its id carries bit 192
+  (`BazaarPairLens.bestEffortCancelId` sets it): that cancel is skipped, `OrderCancelSkipped`
+  reports why (`Inactive` or `Expired`), and the rest of the batch goes through.
+
+<details>
+<summary>Why the cancel flag exists</summary>
+
+A taker fills a quote, a walk or a liquidation cancels one, or an expiry passes while a cancel is in
+flight. Without the flag any one of them reverts the whole cancel and leaves every other order in
+it open, at the moment its owner most wants them gone. A skipped order can no longer fill, so a
+skip never leaves open an order the cancel asked to close.
+
+</details>
+
+- **A dead order still holding a keeper bounty** is refunded, not skipped, flagged or not.
+- **The flag does not excuse a wrong id**: one that names no order, or another user's order,
+  reverts the batch either way. Only bit 192 is the flag; any other bit set above the order id
+  leaves an id that names no order.
+- **Relayed cancels.** The flag is part of the signed id list, so a relayer can neither set nor
+  clear it; a relayed batch whose every cancel is skipped still consumes its nonce and pays its
+  relayer fee.
 - **Expired orders** are removed by whoever touches them first:
   - the matching walk cancels-and-unlinks an expired maker on contact,
   - a withdrawal sweeps the owner's set, as do a creation that finds the set at its cap and an

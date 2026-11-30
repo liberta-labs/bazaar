@@ -439,13 +439,15 @@ contract BazaarPairTest is Test {
     function testDepositCollateral_RevertsDeadlineTooFar() public {
         uint256 depositAmount = 100 * BAZAAR_SCALE;
         uint256 nonce = 0;
-        uint256 deadline = block.timestamp + 60 seconds; // exceeds the 10s max window
+        uint256 deadline = block.timestamp + MetaTxLib.MAX_DEADLINE_WINDOW + 1;
 
         bytes memory sig = _signDepositCollateral(btcPair, USER1_PK, depositAmount, nonce, deadline, 0);
 
         vm.prank(relayer);
         vm.expectRevert(
-            abi.encodeWithSelector(MetaTxLib.MetaTx__DeadlineTooFar.selector, deadline, block.timestamp + 10 seconds)
+            abi.encodeWithSelector(
+                MetaTxLib.MetaTx__DeadlineTooFar.selector, deadline, block.timestamp + MetaTxLib.MAX_DEADLINE_WINDOW
+            )
         );
         btcPair.depositCollateral(depositAmount, nonce, deadline, 0, sig, "");
     }
@@ -3183,7 +3185,11 @@ contract BazaarPairTest is Test {
 
         // user2 tries to cancel user1's order
         vm.prank(user2);
-        vm.expectRevert(BazaarPair.BazaarPair__RequestorIsNotOrderOwner.selector);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                OrderManagementLib.OrderManagementLib__RequestorIsNotOrderOwner.selector, orderId, user2
+            )
+        );
         btcPair.cancelOrders(ids, 0, 0, 0, "", "");
     }
 
@@ -3210,9 +3216,10 @@ contract BazaarPairTest is Test {
         uint256[] memory ids = new uint256[](1);
         ids[0] = 999; // doesn't exist
 
-        // orders[999].creator == address(0) != user1, so ownership check fails first
         vm.prank(user1);
-        vm.expectRevert(BazaarPair.BazaarPair__RequestorIsNotOrderOwner.selector);
+        vm.expectRevert(
+            abi.encodeWithSelector(OrderManagementLib.OrderManagementLib__OrderNotFound.selector, uint256(999))
+        );
         btcPair.cancelOrders(ids, 0, 0, 0, "", "");
     }
 
@@ -3454,7 +3461,9 @@ contract BazaarPairTest is Test {
         assembly {
             mstore(ids, cap)
         }
-        vm.expectRevert(BazaarPair.BazaarPair__RequestorIsNotOrderOwner.selector);
+        vm.expectRevert(
+            abi.encodeWithSelector(OrderManagementLib.OrderManagementLib__OrderNotFound.selector, uint256(1))
+        );
         vm.prank(user1);
         btcPair.cancelOrders(ids, 0, 0, 0, "", "");
     }

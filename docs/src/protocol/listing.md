@@ -10,7 +10,7 @@ proposePairDeployment(baseFeedId, isContinuouslyTraded, totalAmount, description
         │  ├─ $1,000 → UMA assertion bond (refunded to proposer on success)
         │  └─ ≥ $3,000 → escrowed insurance-fund seed
         ▼
-   48-hour UMA liveness window (anyone can dispute)
+   24-hour UMA liveness window (anyone can dispute)
         ▼
 assertionResolvedCallback / settleDeploymentProposal
         ├─ truthful → EIP-1167 clone deployed, seeded, registered with
@@ -138,9 +138,9 @@ OOv3 generations at new addresses have always been ABI-breaking (v1→v2→v3), 
 - **In-flight assertions** carry the identifier they were made under (OOv3 stores it per assertion), so an upgrade cannot strand them.
 
 <details>
-<summary>Why the liveness window matches listings'</summary>
+<summary>Why the liveness window is longer than listings'</summary>
 
-The window matches listings' — the same watchers review both tracks — and it is the only point at which a wrong-but-whitelisted identifier can be stopped, since the identifier decides how UMA voters adjudicate every future listing and termination; the extra friction lives in the bond and the activation timelock.
+The window is the only point at which a wrong-but-whitelisted identifier can be stopped, and the identifier decides how UMA voters adjudicate every future listing and termination, so it runs twice as long as a listing's 24 hours; the rest of the extra friction lives in the bond and the activation timelock.
 
 </details>
 
@@ -170,7 +170,7 @@ This is exactly why the identifier is a governed parameter and not derived from 
 - **Until anyone calls `activateIdentifierUpgrade()`**, the incoming identifier governs nothing, so traders who distrust it have a guaranteed exit window.
 - **Once the incumbent is off UMA's live whitelist**, activation opens **4 days** after approval instead (`IDENTIFIER_UPGRADE_MIN_NOTICE`).
 - **The whitelist check runs again** at activation; an identifier de-whitelisted between proposal and activation *cancels* the upgrade and keeps the incumbent, so a dud can never brick governance.
-- **Insurance LPs** who react to the approval are not released by it: the 13-day withdrawal cooldown outlasts the timelock, so a request filed at or after approval ripens only after activation.
+- **Insurance LPs** who react to the approval are not released by it: the 14-day withdrawal cooldown outlasts the timelock, so a request filed at or after approval ripens only after activation.
 
 <details>
 <summary>Why activation opens after 4 days once the incumbent is removed, and what that floor covers</summary>
@@ -183,7 +183,7 @@ This is exactly why the identifier is a governed parameter and not derived from 
 <details>
 <summary>Edge case: an insurance request that ripens inside the notice period</summary>
 
-Only a request filed more than six days before approval (the cooldown less the timelock) can ripen inside the notice period: a standing request, or one filed during liveness when approval comes days after it ends.
+Only a request filed more than seven days before approval (the cooldown less the timelock) can ripen inside the notice period: a standing request, or one filed during liveness when approval comes days after it ends.
 
 </details>
 

@@ -64,6 +64,7 @@ interface IBazaarPairLens {
         returns (uint64 pred, bool found);
     function amendIdWord(uint64 orderId, uint64 pred, uint64 pred2) external pure returns (uint256);
     function bestEffortAmendIdWord(uint64 orderId, uint64 pred, uint64 pred2) external pure returns (uint256);
+    function bestEffortCancelId(uint64 orderId) external pure returns (uint256);
     function getOrderLifetimeConstants()
         external
         pure

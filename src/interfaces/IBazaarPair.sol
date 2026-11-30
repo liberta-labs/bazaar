@@ -85,6 +85,9 @@ interface IBazaarPair {
     event OrderAmendSkipped(
         bytes32 indexed pairId, uint256 indexed orderId, address indexed owner, BazaarTypes.AmendSkipReason reason
     );
+    event OrderCancelSkipped(
+        bytes32 indexed pairId, uint256 indexed orderId, address indexed owner, BazaarTypes.CancelSkipReason reason
+    );
     event PositionBucketUpdated(
         bytes32 indexed pairId,
         address indexed owner,
@@ -208,7 +211,6 @@ interface IBazaarPair {
     error BazaarPair__InsuranceDepositRequiresFreshPrice();
     error BazaarPair__EmptyLiquidationList();
     error BazaarPair__LiquidationPriceTooOld();
-    error BazaarPair__RequestorIsNotOrderOwner();
     error BazaarPair__SweepWindowActive();
 
     // Declared in AdlLib
