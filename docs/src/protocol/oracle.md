@@ -47,7 +47,7 @@ The [refresh bounty](../guide/earning.md#keeper-bounties) pays keepers $0.10 to 
 
 </details>
 
-Signed updates come from Pyth Pro's price stream, which needs a token from Pyth. The API key itself must stay on a server: a frontend either connects with short-lived tokens its backend mints from that key, or routes orders through a relayer that attaches the update.
+Signed updates come from Pyth Pro's price stream, which needs a token from Pyth. The API key itself must stay on a server: a frontend either connects with short-lived tokens its backend mints from that key, or routes orders through a relayer that attaches the update. The Arbitrum Sepolia testnet runs on its own price signer instead, which serves the same API with no token (see [Networks](../reference/networks.md#testnet-prices)).
 
 ## Confidence brackets
 

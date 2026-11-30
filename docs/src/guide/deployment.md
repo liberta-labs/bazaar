@@ -50,6 +50,8 @@ Pairs are EIP-1167 clones of the `BazaarPair` implementation, so Arbiscan shows 
 
 On any chain but Anvil, before the first broadcast, `DeployBazaar` has the configured Pyth Pro verifier verify an update Pyth's signer signed (`RECORDED_PYTH_UPDATE`: BTC/USD and ETH/USD on the one-second channel) and requires it to hand back that update's payload unchanged. No probe of the verifier's functions can show that it trusts the key Pyth signs with and returns the payload in the layout `BazaarOracle` reads; a contract at the wrong address, a verifier that trusts no signer, or one that returns the payload in another layout stops the deployment there. If Pyth retires the key that signed the recorded update, replace it with any update from Pyth's archive.
 
+On Arbitrum Sepolia, setting `SEPOLIA_PRICE_SIGNER` to an address deploys an `OwnedMockPythLazer` in place of Pyth Pro's verifier. It checks an update exactly as `PythLazer` does but trusts only that signer, charges no fee, and is owned by the deploying account, which alone can change its signer set or fee. `DeployBazaar` then checks that the verifier trusts the configured signer and does not also trust Pyth's, instead of probing the recorded update: with both trusted, every caller could pick whichever price suits its call. The deployment then runs on the prices that signer serves, such as the official testnet's (see [Networks](../reference/networks.md)). `BazaarOracle` holds its verifier as an immutable, so moving between Pyth Pro's verifier and an owned one means a new deployment. An owned verifier's owner can retire one signer for another with `updateTrustedSigner`, which also stops the retired signer's archived updates from verifying.
+
 ## The bug-bounty recipient
 
 `DeployBazaar` reads the recipient from `BUG_BOUNTY_ADDRESS`, aborts before the first broadcast on any chain but Anvil if it is missing, and prints the resolved address in the banner alongside USDC, Pyth and the OOv3. It receives 1% (`BUG_BOUNTY_TAX_BP`) of the integrator and insurance fee streams on every fill. The factory holds it `immutable` and copies it into every pair at listing, so there is no setter and no governance path — changing it means redeploying the factory and re-listing every pair. Anvil keeps an implicit default of the deploying account, since a local chain has no revenue to misdirect.
@@ -71,6 +73,7 @@ Because the address can never change, the live `make` targets do not read it fro
 | `ARB_SEPOLIA_BUG_BOUNTY_ADDRESS`, `ARB_MAINNET_BUG_BOUNTY_ADDRESS` | bug-bounty fee recipient for each chain, passed by `deploy-arb-sepolia` / `deploy-arb-mainnet` as the script's `BUG_BOUNTY_ADDRESS` — **required on live chains** |
 | `ETHERSCAN_API_KEY` | contract verification on Arbiscan (an Etherscan key serves Arbitrum One and Arbitrum Sepolia alike) |
 | `SEPOLIA_OFFICIAL_USDC` | Arbitrum Sepolia only: `true` deploys against Circle's test USDC; unset or `false` deploys a mintable `TestnetUSDC` with a public faucet (see [Networks](../reference/networks.md)) |
+| `SEPOLIA_PRICE_SIGNER` | Arbitrum Sepolia only: an address deploys an `OwnedMockPythLazer` that trusts that signer alone, in place of Pyth Pro's verifier; unset or zero uses Pyth Pro's (see [The Pyth Pro verifier](#the-pyth-pro-verifier)) |
 | `ANVIL_RPC_URL`, `ANVIL_PRIVATE_KEY`, `ANVIL_WALLET` | local Makefile targets |
 
 ## Network support

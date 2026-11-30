@@ -84,13 +84,15 @@ Full posture and testing detail: [Security & Status][security] in the book.
 ## Supported versions
 
 There are no releases and no mainnet deployment. In scope are the current `master` branch and the
-Arbitrum Sepolia testnet deployment, which runs the contracts tagged `v1.0.0-rc9`; there is nothing
-older to support.
+Arbitrum Sepolia testnet deployments: the official one, which runs the contracts tagged
+`v1.0.0-rc10`, and the previous one, which runs `v1.0.0-rc9` and still serves the app until it
+moves; there is nothing older to support.
 
-| Version                     | Supported |
-| --------------------------- | --------- |
-| `master`                    | ✅        |
-| `v1.0.0-rc9` (testnet)      | ✅        |
+| Version                          | Supported |
+| -------------------------------- | --------- |
+| `master`                         | ✅        |
+| `v1.0.0-rc10` (testnet)          | ✅        |
+| `v1.0.0-rc9` (previous testnet)  | ✅        |
 
 [termination]: https://docs.bazaar.finance/protocol/termination.html
 [matching]: https://docs.bazaar.finance/protocol/matching.html
