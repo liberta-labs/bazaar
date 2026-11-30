@@ -38,8 +38,8 @@ the disagreement as a finding.
 | Item | Value |
 |---|---|
 | Repository | https://github.com/liberta-labs/bazaar |
-| Tag | `v1.0.0-rc9` |
-| Commit | `febdec32e426698a07457cb0f032e5d37dea0dac` |
+| Tag | `v1.0.0-rc10` |
+| Commit | `1757a73ed18da13785630440463741d036d7c408` |
 | Target chain | Arbitrum One (chain id 42161) |
 | Compiler | solc 0.8.34 |
 | Optimizer | on, `optimizer_runs = 150` for every contract |
@@ -94,20 +94,20 @@ Counts are non-blank, non-comment lines (natspec included in "comment"), compute
 tokenizer that skips `//` comments and `/* */` blocks and does not mistake `//` inside a string
 literal for a comment.
 
-### Tier 1 — full scope (22 files, 9,547 lines)
+### Tier 1 — full scope (22 files, 9,573 lines)
 
 | File | Lines | Role |
 |---|---:|---|
-| `src/BazaarPair.sol` | 1,243 | Market contract: entry points, price resolution, vault-health verdict, termination glue |
+| `src/BazaarPair.sol` | 1,237 | Market contract: entry points, price resolution, vault-health verdict, termination glue |
 | `src/BazaarPairTerminator.sol` | 922 | UMA, insurer-vote, scheduled and stale-oracle termination paths |
 | `src/BazaarFactory.sol` | 610 | UMA-gated listing, identifier governance, clone deployment |
 | `src/BazaarOracle.sol` | 406 | Pyth Pro adapter: update verification, composite feeds, confidence and freshness rules, the latest-price proof for liquidations, settlement proofs |
 | `src/libraries/MatchingEngineLib.sol` | 1,435 | Arrival walk, trigger execution, vault unload (one bucket per walk), per-fill margin checks, fees |
 | `src/libraries/RiskParamsLib.sol` | 791 | Margin curve, insurance target, reserve, the two-bucket read model and netting gate, unload planner, fund-ledger helpers, bounties |
+| `src/libraries/OrderManagementLib.sol` | 693 | Order creation, cancel and amend (each with a best-effort flag), expiry sweep; the creation and amendment margin gates |
 | `src/libraries/AdlLib.sol` | 690 | ADL batches over the two buckets: on-chain ranking, losing leg first, paired and fallback sizing, winner closes, executor rewards |
-| `src/libraries/OrderManagementLib.sol` | 669 | Order creation, cancel, amend (with the best-effort flag), expiry sweep; the creation and amendment margin gates |
 | `src/libraries/CollateralLib.sol` | 607 | Deposits, withdrawals, books-vs-cash check, fee claims, terminal settlement, resting-order tally |
-| `src/libraries/BazaarTypes.sol` | 533 | Structs, constants, events |
+| `src/libraries/BazaarTypes.sol` | 541 | Structs, constants, events |
 | `src/libraries/InsuranceVaultLib.sol` | 397 | Insurance shares, deposits, forward-priced redemptions, rate limits |
 | `src/libraries/OrderBookLib.sol` | 218 | Sorted doubly-linked book lists, in-place rewrite of a resting order |
 | `src/libraries/FundingLib.sol` | 212 | Mark tallies and funding-index accrual |
@@ -120,17 +120,17 @@ literal for a comment.
 | `src/libraries/BazaarMathLib.sol` | 62 | Fixed point, exponent conversion |
 | `src/libraries/VaultHealthLib.sol` | 43 | Liquidation-exposure (ADL gate) check over both buckets |
 | `src/libraries/FeeEscrowLib.sol` | 36 | Claimable-balance escrow for every third-party payout |
-| **Total** | **9,547** | |
+| **Total** | **9,573** | |
 
-### Tier 2 — riskiest subset for a competition (12 files, 6,186 lines)
+### Tier 2 — riskiest subset for a competition (12 files, 6,210 lines)
 
 | File | Lines |
 |---|---:|
 | `src/libraries/MatchingEngineLib.sol` | 1,435 |
 | `src/BazaarPairTerminator.sol` | 922 |
 | `src/libraries/RiskParamsLib.sol` | 791 |
+| `src/libraries/OrderManagementLib.sol` | 693 |
 | `src/libraries/AdlLib.sol` | 690 |
-| `src/libraries/OrderManagementLib.sol` | 669 |
 | `src/libraries/CollateralLib.sol` | 607 |
 | `src/libraries/InsuranceVaultLib.sol` | 397 |
 | `src/libraries/OrderBookLib.sol` | 218 |
@@ -138,7 +138,7 @@ literal for a comment.
 | `src/libraries/TerminationLib.sol` | 109 |
 | `src/libraries/BucketLib.sol` | 99 |
 | `src/libraries/VaultHealthLib.sol` | 43 |
-| **Total** | **6,186** |
+| **Total** | **6,210** |
 
 This covers the matching engine and order management, liquidation and ADL, the insurance vault, the
 termination lifecycle, collateral accounting with the resting-order tally, and the risk library
@@ -151,16 +151,16 @@ margin curve (`calculateIMRandMMR`, `liquidationImrBp`).
 `BazaarPair`, `FundingLib` and `BazaarTypes` are required reading for it, since the tier's files are
 called from the pair.
 
-### Out of scope (10 files, 2,130 lines)
+### Out of scope (10 files, 2,136 lines)
 
 | File | Lines | Reason |
 |---|---:|---|
-| `src/BazaarPairLens.sol` | 880 | Read-only views for frontends and keepers. No contract calls it on-chain: the factory stores its address and reads `factory()` from it once in the constructor as a wiring check. Known limitation: `getMaxWithdrawable` does not reproduce the liquidation-exposure refusal a position holder's withdrawal can meet before an ADL window latches, as its natspec states. |
+| `src/BazaarPairLens.sol` | 883 | Read-only views for frontends and keepers. No contract calls it on-chain: the factory stores its address and reads `factory()` from it once in the constructor as a wiring check. Known limitation: `getMaxWithdrawable` does not reproduce the liquidation-exposure refusal a position holder's withdrawal can meet before an ADL window latches, as its natspec states. |
 | `src/libraries/ClaimTextLib.sol` | 195 | Static UMA claim text (pure functions returning bytes); its correctness as prose matters to UMA verifiers, not to the contracts' state. |
-| `src/interfaces/IBazaarPair.sol` | 445 | Interface |
+| `src/interfaces/IBazaarPair.sol` | 447 | Interface |
 | `src/interfaces/IBazaarPairTerminator.sol` | 187 | Interface |
 | `src/interfaces/IBazaarFactory.sol` | 163 | Interface |
-| `src/interfaces/IBazaarPairLens.sol` | 143 | Interface |
+| `src/interfaces/IBazaarPairLens.sol` | 144 | Interface |
 | `src/interfaces/IUmaOptimisticOracleV3.sol` | 55 | Interface |
 | `src/interfaces/IBazaarOracle.sol` | 53 | Interface |
 | `src/interfaces/IPythLazer.sol` | 5 | Interface |
@@ -178,7 +178,7 @@ deployed oracle's ABI, since the factory decodes `getAssertion` results to decid
 and whether `IPythLazer` and `LazerPayloadLib` match the deployed PythLazer verifier and the
 payloads Pyth signs.
 
-All files: 32, 11,677 lines (9,547 in scope + 2,130 out of scope).
+All files: 32, 11,709 lines (9,573 in scope + 2,136 out of scope).
 
 ## 4. Build and test
 
@@ -195,7 +195,7 @@ git clone --recursive https://github.com/liberta-labs/bazaar.git bazaar
 ```
 
 ```bash
-git checkout v1.0.0-rc9
+git checkout v1.0.0-rc10
 ```
 
 ```bash
@@ -275,13 +275,13 @@ UMA's oracle (listed at the end).
 | ADL executor | `executeAdl(longBucketWinners, shortBucketWinners, priceUpdate)` (up to `MAX_ADL_WINNERS_PER_BATCH`, 25, per list; any order, ranked and sorted on-chain) | For every unit a leg closes, max(2 bp of its notional at the mark, `ADL_EXECUTOR_REWARD_BP` (0.1%) of the bad debt the close averts); 2 bp at the mark of the overlap the batch's closing netting retires | Capped at free capital; refuses the stale fallback |
 | Expiry janitor | `sweepExpired` | Nothing | |
 | Terminal settler | `liquidate` once the settlement price is fixed (settlement mode, through `CollateralLib.settleTerminalPositions`), then `finalizeTermination` | `TERMINAL_SETTLEMENT_TIP` ($0.05) per position settled for someone else, from that position's collateral, topped up from insurance for positions of at least $5 | `finalizeTermination` runs once open interest is zero, or after `TERMINAL_SETTLEMENT_ESCAPE` (14 days) |
-| Insurance LP | `depositToInsurance`, `requestInsuranceWithdrawal`, `executeInsuranceWithdrawal` | Maker and taker insurance fees, forfeited bonds, inventory gains | `INSURANCE_WITHDRAWAL_COOLDOWN` (13 days), `INSURANCE_WITHDRAWAL_WINDOW_CONTINUOUS` / `INSURANCE_WITHDRAWAL_WINDOW_SESSION` (2 / 4 days, by the pair's trading calendar), forward-priced claim (`INSURANCE_WITHDRAWAL_CLAIM_DELAY`, `INSURANCE_WITHDRAWAL_REOPEN_CLAIM_DELAY`), per-period rate limits, headroom while inventory is held; junior to every trader at termination |
+| Insurance LP | `depositToInsurance`, `requestInsuranceWithdrawal`, `executeInsuranceWithdrawal` | Maker and taker insurance fees, forfeited bonds, inventory gains | `INSURANCE_WITHDRAWAL_COOLDOWN` (14 days), `INSURANCE_WITHDRAWAL_WINDOW_CONTINUOUS` / `INSURANCE_WITHDRAWAL_WINDOW_SESSION` (2 / 4 days, by the pair's trading calendar), forward-priced claim (`INSURANCE_WITHDRAWAL_CLAIM_DELAY`, `INSURANCE_WITHDRAWAL_REOPEN_CLAIM_DELAY`), per-period rate limits, headroom while inventory is held; junior to every trader at termination |
 | Insurer voter | `BazaarPairTerminator.proposeInsurerTermination` (bond `TERMINATION_PROPOSAL_BOND`, $1,000; shares older than `INSURER_SHARE_MATURITY_PERIOD`, 4 days), `voteForInsurerTermination`, `executeInsurerTermination` (anyone) | Nothing | Passes at `INSURER_TERMINATION_THRESHOLD_BP` (60%) of the snapshot; cutoff between `INSURER_TERMINATION_MIN_LEAD` (2 hours) and `INSURER_TERMINATION_MAX_LEAD` (14 days) out; at most `INSURER_MAX_LIVE_VOTES` (8) live votes per voter; a costed outcome locks yes-voters' shares for `INSURER_POST_FIX_LOCK` (13 days) and levies part of them (`INSURER_LEVY_BP`, `INSURER_LEVY_FLOOR_BP`) to the bug-bounty address |
 | Lister | `BazaarFactory.proposePairDeployment`, `settleDeploymentProposal`, `expireStuckDeploymentProposal`, `claimSeedRefund`; `BazaarOracle.registerComposite` (write-once) | Bond returned on approval | At least `MIN_DEPLOYMENT_AMOUNT` ($4,000): a bond of at least `DEPLOYMENT_BOND_USDC` ($1,000) and a seed of at least `MIN_INSURANCE_SEED` ($3,000); `DEPLOYMENT_LIVENESS` (24 hours); one pair and one pending proposal per raw base feed |
 | UMA termination proposer | `BazaarPairTerminator.proposeTermination`, `settleTerminationProposal` | 0.1% of the fund, capped at $100 and at free capital, once per pair, to the first acceptance that schedules it | Bond of at least `TERMINATION_PROPOSAL_BOND` ($1,000); `TERMINATION_PROPOSAL_LIVENESS` (12 hours); `MAX_REASON_LENGTH` |
 | UMA disputer | `disputeAssertion` on OOv3 (outside Bazaar) | UMA's dispute payout | Bazaar sets no escalation manager, so disputes go to UMA's DVM |
 | Identifier proposer | `BazaarFactory.proposeUmaIdentifierUpgrade`, `settleIdentifierUpgradeProposal`, `expireStuckIdentifierUpgradeProposal`, `activateIdentifierUpgrade` (anyone) | Bond returned on approval | See the governed parameter below |
-| Relayer | The eight entry points that accept a signature: `depositCollateral`, `withdrawCollateral`, `createOrder`, `cancelOrders`, `amendOrders`, `depositToInsurance`, `requestInsuranceWithdrawal`, `executeInsuranceWithdrawal` | The signed `relayerFee`, at most `MAX_RELAYER_FEE` ($1), pulled from the signer's wallet | `MetaTxLib.verifyAndConsume`: EIP-712, EOA signatures, sequential nonce, deadline at most `MAX_DEADLINE_WINDOW` (10 s) ahead; `priceUpdate`, match hints and `permitData` are not signed; a relayed `createOrder` runs the default walk |
+| Relayer | The eight entry points that accept a signature: `depositCollateral`, `withdrawCollateral`, `createOrder`, `cancelOrders`, `amendOrders`, `depositToInsurance`, `requestInsuranceWithdrawal`, `executeInsuranceWithdrawal` | The signed `relayerFee`, at most `MAX_RELAYER_FEE` ($1), pulled from the signer's wallet | `MetaTxLib.verifyAndConsume`: EIP-712, EOA signatures, sequential nonce, deadline at most `MAX_DEADLINE_WINDOW` (30 s) ahead; `priceUpdate`, match hints and `permitData` are not signed; a relayed `createOrder` runs the default walk |
 | Integrator | Named in an order's `OrderSpec.integrator` field | 0.25 bp per side, less the bug-bounty tax | Fixed per order; vault unloads pay none |
 | Bug-bounty address | `claimFees` | `BUG_BOUNTY_TAX_BP` (1%) of insurance and integrator fees, plus forfeited levy shares | Fixed at factory deployment |
 
@@ -595,9 +595,10 @@ found most of their defects.
 5. **The resting-order tally, in-place amends and best-effort skips.** `CollateralLib._restingBound`,
    `_sweepRestingReserve`, `_tallyAdd`, `_tallySub`, `withdrawCollateral`;
    `OrderManagementLib._requireCreationAffordable`, `_requireAmendedSetAffordable`,
-   `_exactAmendReserve`, `_amendOne`, `_skipAmend`, `cancelOrder`; `OrderBookLib.staysInPlace`,
-   `restamp`. Apart from the two-bucket vault (item 1) and the refresh bounty's two floors (section 9,
-   item 37), this is the newest code in scope. The creation, amendment and withdrawal gates pass an
+   `_exactAmendReserve`, `_amendOne`, `_skipAmend`, `cancelOrders`, `_cancelOne`;
+   `OrderBookLib.staysInPlace`, `restamp`. Apart from the two-bucket vault (item 1) and the refresh
+   bounty's two floors (section 9, item 37), this is the newest code in scope, and the best-effort
+   cancel is the newest of it. The creation, amendment and withdrawal gates pass an
    account on an upper bound from a per-account tally without reading its orders, so any path that
    lets the tally understate the set is a margin bypass. Check every writer of an active order against the tally,
    the rounding slack (`RESTING_BOUND_SLACK`), saturation and the invalid marker, and the fallback to
@@ -607,7 +608,12 @@ found most of their defects.
    reverting its batch, each before the amendment's first write, and the margin gate then judges the
    set the batch actually leaves. Check that no skip can follow a partial write, that the flag cannot
    be set or cleared by a relayer, and that the gate holds for any mix of skipped and applied
-   amendments, including the same order named twice in a batch.
+   amendments, including the same order named twice in a batch. A cancel flagged the same way
+   (`BazaarTypes.CANCEL_BEST_EFFORT_BIT`, the same bit) skips an order already canceled, filled or
+   expired that holds no keeper bounty, instead of reverting its batch; one holding a bounty is
+   refunded as before. Check that a skip writes nothing, that the owner check still runs on every
+   id, and that the tally, the owner's active set and the book stay in step whatever the batch
+   skips.
 6. **The termination lifecycle.** `BazaarPairTerminator.proposeTermination`,
    `_handleTerminationResolution`, `terminateScheduledPair`, `settlementRule`, `_tickGraceEnd`,
    `_insurerSettlementBounds`, `_umaCutoffInForce`, `proposeInsurerTermination`,
@@ -873,8 +879,9 @@ without a new consequence (a larger impact, a cheaper path, or a broken bound) a
     `terminateStalePair`; new listings would need a new deployment. Accepted: there is no upgrade
     path by design, and the termination paths are the way out.
 29. **Deployment-environment checks still to run.** The build targets `cancun` (`MCOPY` and transient
-    storage), which Arbitrum One supports since ArbOS 20; the Arbitrum Sepolia rehearsal is the
-    planned confirmation. `DeployBazaar` probes the USDC, Pyth and OOv3 addresses for code,
+    storage), which Arbitrum One supports since ArbOS 20; the testnet deployments on Arbitrum Sepolia
+    have run builds of this code since 2026-11-11, including the pair's transient-storage reentrancy
+    guard, but nothing has yet been deployed on Arbitrum One. `DeployBazaar` probes the USDC, Pyth and OOv3 addresses for code,
     distinctness, decimals and live calls before broadcasting, and refuses a Pyth verifier that
     trusts the public test signing key, but a wrong-but-live address of the
     right shape (for example bridged USDC.e, which also has 6 decimals) is detectable only by reading
@@ -929,7 +936,7 @@ without a new consequence (a larger impact, a cheaper path, or a broken bound) a
     the nonce and pulls the signed `relayerFee` whatever the batch did, so a relayer earns the fee on a
     batch that moved nothing, and can bring that about by quoting through the batch's prices just ahead
     of it or by holding it until a fill lands. Accepted: the loss is the fee the signer chose, at most
-    `MAX_RELAYER_FEE` ($1) per batch, the signature lapses within `MAX_DEADLINE_WINDOW` (10 s), quoting
+    `MAX_RELAYER_FEE` ($1) per batch, the signature lapses within `MAX_DEADLINE_WINDOW` (30 s), quoting
     through the batch exposes the relayer's own order to fills, and an owner can submit requotes itself.
 
 ### Refresh bounty floors
@@ -1030,14 +1037,38 @@ without a new consequence (a larger impact, a cheaper path, or a broken bound) a
     lead hides nothing there. Accepted: the information is public and symmetric, quotes left resting
     through a closure ahead of a published cutoff are the maker's choice, and the pair's own stored
     price, the alternative, is never newer.
-48. **The Pyth Pro integration has not run against Pyth's live service.** `LazerPayloadLib` is a
-    purpose-built parser, fuzzed differentially against Pyth's own (vendored under
-    `test/vendor/pyth-lazer`), and every update in the suite is built and signed by the test
-    helpers; none is a recorded Pyth payload. The settlement rules assume that the one-second
-    channel stamps its updates on exact seconds, that a carried-forward price keeps the feed update
-    timestamp of its generation, that this timestamp never decreases, and that Pyth signs one price
-    per feed, channel and tick. Accepted until the Arbitrum Sepolia rehearsal, the planned
-    confirmation, alongside the checks in item 29.
+48. **The settlement rules rest on assumptions about Pyth's one-second channel.** `LazerPayloadLib`
+    is a purpose-built parser, fuzzed differentially against Pyth's own (vendored under
+    `test/vendor/pyth-lazer`). Apart from the updates `RecordedPythUpdatesTest` replays, signed by
+    Pyth Pro's own signer as Pyth's archive serves them, every update in the suite is built and
+    signed by the test helpers. The settlement rules assume that the one-second channel stamps its
+    updates on exact seconds, that a carried-forward price keeps the feed update timestamp of its
+    generation, that this timestamp never decreases, and that Pyth signs one price per feed, channel
+    and tick. The testnet deployment built from `v1.0.0-rc9` has verified live Pyth Pro updates on
+    Arbitrum Sepolia since 2026-11-11; the one built from `v1.0.0-rc10` trusts the testnet's own
+    signer instead (an owner-administered copy of Pyth's verifier under `test/mocks`, out of scope),
+    so it confirms nothing about Pyth's service. Accepted: the recorded updates pin the parser and
+    both settlement rules to bytes Pyth produced, and the assumptions are to be confirmed against
+    Pyth's live archive alongside the checks in item 29.
+
+### Best-effort cancels
+
+49. **A relayed batch whose flagged cancels are skipped still pays its relayer.** A relayed
+    `cancelOrders` consumes the nonce and pulls the signed `relayerFee` before the batch, so a relayer
+    can fill the orders a flagged batch names, or hold the batch until they expire within its
+    deadline, and earn the fee on a batch that cancels nothing. Accepted: as with amendments (item
+    36), the loss is the fee the signer chose, at most `MAX_RELAYER_FEE` ($1) per batch, the signature
+    lapses within `MAX_DEADLINE_WINDOW` (30 s), and without the flag the same fill would revert the
+    batch and leave the signer's other orders open.
+50. **A skipped expired order stays where expiry left it.** A flagged cancel of an order that expired
+    unfilled and holds no bounty skips (`Expired`) and leaves the order linked in the book, in the
+    owner's active set and counted in the resting tally until a walk or a prune clears it, as it
+    would be without the cancel. Accepted: an expired order can no longer fill (the walk and the
+    trigger executor refuse it), and the tally only over-reserves, so the margin gates it feeds are
+    stricter, never looser.
+51. **The invariant handler fuzzes one skip reason.** Its flagged cancels skip by naming the same live
+    order twice; the lens returns live ids only, so the `Expired` skip and the skip of a filled order
+    are covered by unit and integration tests, not by the stateful fuzzer.
 
 ## 10. Prior review
 
@@ -1069,8 +1100,15 @@ and what it found is fixed or listed in section 9 (item 1). Two smaller changes 
 too and have had no separate review. A relayed `cancelOrders` pulls its fee before it cancels
 anything, and `MAX_CANCELS_PER_CALL` fell from 200 to 34, every order one user can hold live. The
 listing and termination claims name a market by its Pyth Pro feed IDs alone, and the listing claim
-gives the description a standard form. The test suite holds
-1,935 test functions in 118 files under `test/unit` and `test/integration` at the time of writing, including
+gives the description a standard form. The best-effort cancel flag (section 8, item 5) came after
+them as well: bit 192 of a `cancelOrders` id skips an order that is already canceled, filled or
+expired, instead of reverting the batch, and the cancel loop and its owner check moved from the pair
+into `OrderManagementLib.cancelOrders`. It has had one focused internal review, and what it found is
+fixed or listed in section 9 (items 49 to 51). Three parameters changed after them too, with no
+separate review: `DEPLOYMENT_LIVENESS` fell from 48 to 24 hours, `INSURANCE_WITHDRAWAL_COOLDOWN`
+rose from 13 to 14 days to equal `BazaarPairTerminator.INSURER_TERMINATION_MAX_LEAD`, and
+`MAX_DEADLINE_WINDOW` rose from 10 to 30 seconds. The test suite holds
+1,977 test functions in 121 files under `test/unit` and `test/integration` at the time of writing, including
 fuzz tests, fixed zero-sum scenarios and the handler-based invariant suite. **The protocol has not
 had a professional audit.** The internal review reports can be shared with the selected auditor on
 request.
