@@ -32,6 +32,13 @@ MARKETS=(
   "1435|false|Equity.US.TSLA/USD Tesla Inc"
   "1436|false|Equity.US.TSM/USD Taiwan Semiconductor Manufacturing ADR"
   "1294|false|Equity.US.MSTR/USD Strategy Inc"
+  "2|true|Crypto.ETH/USD Ethereum"
+  "66|true|Crypto.ZEC/USD Zcash"
+  "200|true|Crypto.XMR/USD Monero"
+  "500|true|Crypto.MOODENG/USD Moodeng"
+  "2289|false|Equity.US.HIMS/USD Hims & Hers Health Inc"
+  "3314|false|Equity.US.SPCX/USD Space Exploration Technology Corp"
+  "3437|false|Equity.US.SKHY/USD SK Hynix Inc"
 )
 
 envval() { [ -f "$REPO/.env" ] && grep -E "^$1=" "$REPO/.env" | head -n1 | cut -d= -f2- | tr -d '"\r' || true; }
