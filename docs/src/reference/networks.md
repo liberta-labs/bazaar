@@ -38,7 +38,7 @@ External dependencies on Arbitrum One:
 | `BazaarPairLens` | `0x57aeAb795A399F857c2fe31FE65b6dca0c09F0Ff` | 333847236 |
 | `BazaarPair` implementation | `0xd0Ca3c957B1f062fF22Dcd7DE998Ba37cdaF1C33` | 333847232 |
 
-Markets are discoverable from the factory as on mainnet (`getAllPairs()` / `getPairAddress(pairId)`). The testnet's [subgraph](https://github.com/liberta-labs/bazaar/tree/master/subgraph), which indexes markets, orders, positions and history, is published on The Graph Network. It still indexes the [previous deployment](#previous-testnet-deployment-v100-rc9) until it moves to this one:
+Markets are discoverable from the factory as on mainnet (`getAllPairs()` / `getPairAddress(pairId)`). The testnet's [subgraph](https://github.com/liberta-labs/bazaar/tree/master/subgraph), which indexes markets, orders, positions and history, is published on The Graph Network. Studio's endpoint serves version v0.2.0, which indexes this deployment; the version published on the network, which the gateway serves, still indexes the [previous deployment](#previous-testnet-deployment-v100-rc9) until v0.2.0 is published there:
 
 | Endpoint | URL |
 |---|---|

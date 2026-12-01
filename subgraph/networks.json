@@ -5,9 +5,9 @@
     "BazaarOracle": { "address": "0x0000000000000000000000000000000000000000", "startBlock": 0 }
   },
   "arbitrum-sepolia": {
-    "BazaarFactory": { "address": "0x9f077B7D49EE7B451ae0858e391dC6960F144612", "startBlock": 328418565 },
-    "BazaarPairTerminator": { "address": "0x59F836254D3781A06d2Af7270ea8697c8c7De4e8", "startBlock": 328418562 },
-    "BazaarOracle": { "address": "0x1E4686fA4855ac3E17E4afd80645d64D4A9D0fA7", "startBlock": 328418550 }
+    "BazaarFactory": { "address": "0x76eE437E1EB1f1BfbfADF9A9D182a90f0B4B367f", "startBlock": 333847242 },
+    "BazaarPairTerminator": { "address": "0x2D00D7D1cF7D455225F1C845Fd4011F2A5B1b0A4", "startBlock": 333847240 },
+    "BazaarOracle": { "address": "0x5Abec2413C68933d39AE8b114598999b6B4df13C", "startBlock": 333847229 }
   },
   "arbitrum-one": {
     "BazaarFactory": { "address": "0x0000000000000000000000000000000000000000", "startBlock": 0 },
