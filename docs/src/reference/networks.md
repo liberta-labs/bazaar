@@ -38,7 +38,7 @@ External dependencies on Arbitrum One:
 | `BazaarPairLens` | `0x57aeAb795A399F857c2fe31FE65b6dca0c09F0Ff` | 333847236 |
 | `BazaarPair` implementation | `0xd0Ca3c957B1f062fF22Dcd7DE998Ba37cdaF1C33` | 333847232 |
 
-Markets are discoverable from the factory as on mainnet (`getAllPairs()` / `getPairAddress(pairId)`). The testnet's [subgraph](https://github.com/liberta-labs/bazaar/tree/master/subgraph), which indexes markets, orders, positions and history, is published on The Graph Network. Studio's endpoint serves version v0.2.0, which indexes this deployment; the version published on the network, which the gateway serves, still indexes the [previous deployment](#previous-testnet-deployment-v100-rc9) until v0.2.0 is published there:
+Markets are discoverable from the factory as on mainnet (`getAllPairs()` / `getPairAddress(pairId)`). The testnet's [subgraph](https://github.com/liberta-labs/bazaar/tree/master/subgraph), which indexes markets, orders, positions and history, is published on The Graph Network. Its version v0.2.0 indexes this deployment, both through the gateway and at Studio's endpoint:
 
 | Endpoint | URL |
 |---|---|
@@ -89,7 +89,7 @@ A [self-deployment](../guide/deployment.md) on Arbitrum Sepolia deploys its own 
 
 ### Previous testnet deployment (`v1.0.0-rc9`)
 
-The deployment built from `v1.0.0-rc9` on 2026-11-11 is still on chain, on Pyth Pro prices, but the Bazaar app, its price board, relayer, keeper, market maker and bots have moved to the deployment above; only the version of the subgraph published on The Graph Network still indexes it, until v0.2.0 is published there. It lists markets the testnet's signer cannot price, such as SPY and QQQ, which stay on it, and its contracts still answer anyone who calls them directly. Its libraries are the ones `deployments/421614/libraries.args` records at that tag.
+The deployment built from `v1.0.0-rc9` on 2026-11-11 is still on chain, on Pyth Pro prices, but the Bazaar app, its price board, relayer, keeper, market maker and bots have moved to the deployment above, and so has the published subgraph (v0.1.0 indexed this deployment). It lists markets the testnet's signer cannot price, such as SPY and QQQ, which stay on it, and its contracts still answer anyone who calls them directly. Its libraries are the ones `deployments/421614/libraries.args` records at that tag.
 
 | Contract | Address | Deployed in block |
 |---|---|---|
