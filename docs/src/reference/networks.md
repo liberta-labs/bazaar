@@ -89,7 +89,7 @@ A [self-deployment](../guide/deployment.md) on Arbitrum Sepolia deploys its own 
 
 ### Previous testnet deployment (`v1.0.0-rc9`)
 
-The deployment built from `v1.0.0-rc9` on 2026-11-11 still runs, on Pyth Pro prices, and still serves the Bazaar app, its bots and the published subgraph until they move to the deployment above. It lists markets the testnet's signer cannot price, such as SPY and QQQ, which stay on it. Its libraries are the ones `deployments/421614/libraries.args` records at that tag.
+The deployment built from `v1.0.0-rc9` on 2026-11-11 is still on chain, on Pyth Pro prices, but the Bazaar app, its price board, relayer, keeper, market maker and bots have moved to the deployment above; only the version of the subgraph published on The Graph Network still indexes it, until v0.2.0 is published there. It lists markets the testnet's signer cannot price, such as SPY and QQQ, which stay on it, and its contracts still answer anyone who calls them directly. Its libraries are the ones `deployments/421614/libraries.args` records at that tag.
 
 | Contract | Address | Deployed in block |
 |---|---|---|

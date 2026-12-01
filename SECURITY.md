@@ -85,8 +85,8 @@ Full posture and testing detail: [Security & Status][security] in the book.
 
 There are no releases and no mainnet deployment. In scope are the current `master` branch and the
 Arbitrum Sepolia testnet deployments: the official one, which runs the contracts tagged
-`v1.0.0-rc10`, and the previous one, which runs `v1.0.0-rc9` and still serves the app until it
-moves; there is nothing older to support.
+`v1.0.0-rc10` and which the app serves, and the previous one, which runs `v1.0.0-rc9` and is still
+on chain though the app no longer serves it; there is nothing older to support.
 
 | Version                          | Supported |
 | -------------------------------- | --------- |
