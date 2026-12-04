@@ -229,6 +229,8 @@ templates:
           handler: handleOrderAmended
         - event: OrderAmendSkipped(indexed bytes32,indexed uint256,indexed address,uint8)
           handler: handleOrderAmendSkipped
+        - event: OrderCancelSkipped(indexed bytes32,indexed uint256,indexed address,uint8)
+          handler: handleOrderCancelSkipped
         - event: OrderUpdated(indexed bytes32,indexed uint256,indexed
             address,(uint8,uint8,bool,bool,uint256,uint256,uint256,uint256,uint256,uint64,uint64,uint64,uint64,uint8,address,uint8))
           handler: handleOrderUpdated
