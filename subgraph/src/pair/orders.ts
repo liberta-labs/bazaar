@@ -3,6 +3,7 @@ import {
   BazaarPair,
   OrderAmendSkipped,
   OrderAmended,
+  OrderCancelSkipped,
   OrderUpdated,
   TriggerBountyEscrowed,
   TriggerBountyReleased,
@@ -25,6 +26,7 @@ import {
   ZERO_ADDRESS,
   amendSkipReasonName,
   cancelReasonName,
+  cancelSkipReasonName,
   isTriggerGated,
   orderTypeName,
   timeInForceName,
@@ -229,6 +231,19 @@ export function handleOrderAmendSkipped(event: OrderAmendSkipped): void {
   }
   let record = saveOrderEvent(event, order, "AmendSkipped", "None")
   record.amendSkipReason = amendSkipReasonName(event.params.reason)
+  record.save()
+}
+
+export function handleOrderCancelSkipped(event: OrderCancelSkipped): void {
+  let pair = loadPair(event.address)
+  if (pair == null) return
+  let order = Order.load(orderEntityId(pair.id, event.params.orderId))
+  if (order == null) {
+    log.warning("OrderCancelSkipped for unknown order {}", [event.params.orderId.toString()])
+    return
+  }
+  let record = saveOrderEvent(event, order, "CancelSkipped", "None")
+  record.cancelSkipReason = cancelSkipReasonName(event.params.reason)
   record.save()
 }
 
