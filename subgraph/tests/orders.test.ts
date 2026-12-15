@@ -1,12 +1,16 @@
 import { BigInt } from "@graphprotocol/graph-ts"
-import { assert, beforeEach, clearStore, describe, test } from "matchstick-as/assembly/index"
+import { afterEach, assert, beforeEach, clearStore, describe, test } from "matchstick-as/assembly/index"
 import {
   handleOrderAmended,
+  handleOrderAmendSkipped,
+  handleOrderCancelSkipped,
   handleOrderUpdated,
   handleTriggerBountyEscrowed,
   handleTriggerBountyReleased,
 } from "../src/pair/orders"
 import { handleTrade } from "../src/pair/trades"
+import { eventId } from "../src/helpers"
+import { OrderEvent } from "../generated/schema"
 import {
   ALICE,
   BOB,
@@ -20,7 +24,10 @@ import {
   e18,
   mockStoredOrder,
   orderAmended,
+  orderAmendSkipped,
+  orderCancelSkipped,
   orderUpdated,
+  setBlock,
   trade,
 } from "./utils"
 
@@ -129,6 +136,73 @@ describe("resting limit orders", () => {
     handleOrderAmended(orderAmended(1, ALICE, e18(101), e18(2), 9))
     assert.fieldEquals("BookLevel", bidLevel(e18(101)), "size", tenths(16).toString())
     assert.fieldEquals("Order", orderId(1), "remaining", tenths(16).toString())
+  })
+})
+
+describe("best-effort order skips", () => {
+  beforeEach(() => {
+    clearStore()
+    setBlock(1000, 1800000000)
+    deployPair()
+  })
+  afterEach(() => setBlock(1000, 1800000000))
+
+  test("an amendment skip records its reason without changing the resting order or book", () => {
+    handleOrderUpdated(orderUpdated(1, ALICE, new OrderArgs()))
+    setBlock(1001, 1800000001)
+    let skipped = orderAmendSkipped(1, ALICE, 4)
+    handleOrderAmendSkipped(skipped)
+
+    let record = eventId(skipped).toHexString()
+    assert.fieldEquals("OrderEvent", record, "action", "AmendSkipped")
+    assert.fieldEquals("OrderEvent", record, "amendSkipReason", "WouldCross")
+    assert.fieldEquals("OrderEvent", record, "cancelReason", "None")
+    assert.fieldEquals("OrderEvent", record, "owner", ALICE.toHexString())
+    assert.fieldEquals("Order", orderId(1), "status", "Resting")
+    assert.fieldEquals("Order", orderId(1), "amendCount", "0")
+    assert.fieldEquals("Order", orderId(1), "updatedTimestamp", "1800000000")
+    assert.fieldEquals("BookLevel", bidLevel(e18(100)), "size", e18(1).toString())
+    assert.entityCount("OrderEvent", 2)
+  })
+
+  test("an inactive cancel skip records its reason without changing the canceled order", () => {
+    handleOrderUpdated(orderUpdated(1, ALICE, new OrderArgs()))
+    handleOrderUpdated(orderUpdated(1, ALICE, canceled(new OrderArgs(), 1)))
+    setBlock(1001, 1800000001)
+    let skipped = orderCancelSkipped(1, ALICE, 0)
+    handleOrderCancelSkipped(skipped)
+
+    let record = eventId(skipped).toHexString()
+    assert.fieldEquals("OrderEvent", record, "action", "CancelSkipped")
+    assert.fieldEquals("OrderEvent", record, "cancelSkipReason", "Inactive")
+    assert.fieldEquals("OrderEvent", record, "cancelReason", "None")
+    assert.assertNull(OrderEvent.load(eventId(skipped))!.amendSkipReason)
+    assert.fieldEquals("OrderEvent", record, "order", orderId(1))
+    assert.fieldEquals("OrderEvent", record, "owner", ALICE.toHexString())
+    assert.fieldEquals("Order", orderId(1), "status", "Canceled")
+    assert.fieldEquals("Order", orderId(1), "cancelReason", "Owner")
+    assert.fieldEquals("Order", orderId(1), "remaining", "0")
+    assert.fieldEquals("Order", orderId(1), "updatedTimestamp", "1800000000")
+    assert.notInStore("BookLevel", bidLevel(e18(100)))
+    assert.entityCount("OrderEvent", 3)
+  })
+
+  test("an expired cancel skip leaves the resting order linked until a later prune", () => {
+    handleOrderUpdated(orderUpdated(1, ALICE, new OrderArgs()))
+    setBlock(500001, 1800000001)
+    let skipped = orderCancelSkipped(1, ALICE, 1)
+    handleOrderCancelSkipped(skipped)
+
+    let record = eventId(skipped).toHexString()
+    assert.fieldEquals("OrderEvent", record, "action", "CancelSkipped")
+    assert.fieldEquals("OrderEvent", record, "cancelSkipReason", "Expired")
+    assert.fieldEquals("Order", orderId(1), "status", "Resting")
+    assert.fieldEquals("Order", orderId(1), "cancelReason", "None")
+    assert.fieldEquals("Order", orderId(1), "inBook", "true")
+    assert.fieldEquals("Order", orderId(1), "updatedTimestamp", "1800000000")
+    assert.fieldEquals("BookLevel", bidLevel(e18(100)), "size", e18(1).toString())
+    assert.fieldEquals("BookLevel", bidLevel(e18(100)), "orderCount", "1")
+    assert.entityCount("OrderEvent", 2)
   })
 })
 

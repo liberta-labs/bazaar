@@ -207,7 +207,8 @@ eq("bounty releases", sorted(int(x["amount"]) for x in e["triggerBountyReleases"
 order_logs = sum(len(logs(s)) for s in (
     "OrderUpdated(bytes32,uint256,address,(uint8,uint8,bool,bool,uint256,uint256,uint256,uint256,uint256,uint64,uint64,uint64,uint64,uint8,address,uint8))",
     "OrderAmended(bytes32,uint256,address,uint256,uint256,uint256)",
-    "OrderAmendSkipped(bytes32,uint256,address,uint8)"))
+    "OrderAmendSkipped(bytes32,uint256,address,uint8)",
+    "OrderCancelSkipped(bytes32,uint256,address,uint8)"))
 eq("order events (records vs logs)", len(e["orderEvents"]), order_logs)
 eq("position changes (records vs PositionModified)", len(e["positionChanges"]),
    len(logs("PositionModified(bytes32,address,bool,int256,uint256,uint256,uint256,uint256,uint256,int256)")))

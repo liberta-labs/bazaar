@@ -67,6 +67,7 @@ const CANCEL_REASONS: string[] = [
   "Deleveraged",
 ]
 const AMEND_SKIP_REASONS: string[] = ["Inactive", "Expired", "SizeFilled", "BelowMinimum", "WouldCross"]
+const CANCEL_SKIP_REASONS: string[] = ["Inactive", "Expired"]
 
 // The tables above are the contracts' enums in declaration order. A value outside a table can
 // only come from contracts built after this subgraph; it is logged and mapped to the table's
@@ -93,6 +94,10 @@ export function cancelReasonName(value: i32): string {
 
 export function amendSkipReasonName(value: i32): string {
   return lookup(AMEND_SKIP_REASONS, value, "AmendSkipReason")
+}
+
+export function cancelSkipReasonName(value: i32): string {
+  return lookup(CANCEL_SKIP_REASONS, value, "CancelSkipReason")
 }
 
 // StopLimit, TakeProfit and StopLoss wait for a trigger before they trade.

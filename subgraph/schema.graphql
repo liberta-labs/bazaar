@@ -62,12 +62,18 @@ enum AmendSkipReason {
   WouldCross
 }
 
+enum CancelSkipReason {
+  Inactive
+  Expired
+}
+
 enum OrderEventAction {
   Created
   Triggered
   Canceled
   Amended
   AmendSkipped
+  CancelSkipped
 }
 
 enum PairStatus {
@@ -388,7 +394,7 @@ type Order @entity(immutable: false) {
   events: [OrderEvent!]! @derivedFrom(field: "order")
 }
 
-"One order lifecycle event: an OrderUpdated, OrderAmended or OrderAmendSkipped log."
+"One order lifecycle event: an OrderUpdated, OrderAmended, OrderAmendSkipped or OrderCancelSkipped log."
 type OrderEvent @entity(immutable: true) {
   id: Bytes!
   order: Order!
@@ -397,6 +403,7 @@ type OrderEvent @entity(immutable: true) {
   action: OrderEventAction!
   cancelReason: CancelReason!
   amendSkipReason: AmendSkipReason
+  cancelSkipReason: CancelSkipReason
   size: BigInt!
   filledSize: BigInt!
   limitPrice: BigInt!

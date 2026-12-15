@@ -26,7 +26,9 @@ import {
   InsuranceWithdrawalLocked,
   InsuranceWithdrawalRequested,
   NewPriceUpdateAdded,
+  OrderAmendSkipped,
   OrderAmended,
+  OrderCancelSkipped,
   OrderUpdated,
   PairTerminated,
   PositionBucketUpdated,
@@ -216,6 +218,24 @@ export function orderAmended(orderId: i32, owner: Address, limitPrice: BigInt, s
   event.parameters.push(param("limitPrice", big(limitPrice)))
   event.parameters.push(param("size", big(size)))
   event.parameters.push(param("prioritySeq", uint(prioritySeq)))
+  return event
+}
+
+export function orderAmendSkipped(orderId: i32, owner: Address, reason: i32): OrderAmendSkipped {
+  let event = changetype<OrderAmendSkipped>(mockEvent(PAIR))
+  event.parameters.push(param("pairId", ethereum.Value.fromFixedBytes(PAIR_ID)))
+  event.parameters.push(param("orderId", uint(orderId)))
+  event.parameters.push(param("owner", ethereum.Value.fromAddress(owner)))
+  event.parameters.push(param("reason", uint(reason)))
+  return event
+}
+
+export function orderCancelSkipped(orderId: i32, owner: Address, reason: i32): OrderCancelSkipped {
+  let event = changetype<OrderCancelSkipped>(mockEvent(PAIR))
+  event.parameters.push(param("pairId", ethereum.Value.fromFixedBytes(PAIR_ID)))
+  event.parameters.push(param("orderId", uint(orderId)))
+  event.parameters.push(param("owner", ethereum.Value.fromAddress(owner)))
+  event.parameters.push(param("reason", uint(reason)))
   return event
 }
 
