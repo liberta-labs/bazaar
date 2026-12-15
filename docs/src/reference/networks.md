@@ -38,7 +38,7 @@ External dependencies on Arbitrum One:
 | `BazaarPairLens` | `0x57aeAb795A399F857c2fe31FE65b6dca0c09F0Ff` | 333847236 |
 | `BazaarPair` implementation | `0xd0Ca3c957B1f062fF22Dcd7DE998Ba37cdaF1C33` | 333847232 |
 
-Markets are discoverable from the factory as on mainnet (`getAllPairs()` / `getPairAddress(pairId)`). The testnet's [subgraph](https://github.com/liberta-labs/bazaar/tree/master/subgraph), which indexes markets, orders, positions and history, is published on The Graph Network. Its version v0.2.0 indexes this deployment, both through the gateway and at Studio's endpoint:
+Markets are discoverable from the factory as on mainnet (`getAllPairs()` / `getPairAddress(pairId)`). The testnet's [subgraph](https://github.com/liberta-labs/bazaar/tree/master/subgraph), which indexes markets, orders, positions and history, is published on The Graph Network. Its version v0.3.0 indexes this deployment, both through the gateway and at Studio's endpoint. It adds skipped best-effort cancels (`CancelSkipped`, with the reason) to an order's events, which v0.2.0 left out:
 
 | Endpoint | URL |
 |---|---|
